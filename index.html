@@ -936,8 +936,8 @@
   .pm-actions .mk-btn.ghost{flex:0 0 38%;}
 
   /* ขยับการ์ดเล็กน้อยเพื่อบอกว่ายังมีการ์ดใบถัดไป (ตลาดแรก + ตลาดรอง) */
-  @keyframes scPeek{0%,100%{transform:translateX(0);} 35%,65%{transform:translateX(-44px);}}
-  .sc-track.peek .sc-slide{animation:scPeek 1.4s ease-in-out 1;}
+  @keyframes scPeek{0%,100%{transform:translateX(0);} 22%,38%{transform:translateX(-48px);} 55%{transform:translateX(0);} 72%,85%{transform:translateX(-48px);}}
+  .sc-track.peek .sc-slide{animation:scPeek 1.8s ease-in-out 1;}
 
   /* ---- Secondary (Highlight) ---- */
   .sec-top{
@@ -3101,24 +3101,29 @@ function scCarousel(trackId, navId, countId){
   const count = document.getElementById(countId);
   const total = () => track.querySelectorAll('.sc-slide').length;
   const index = () => track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
-  let visible = false, peeked = false;
+  let visible = false, peeked = false, pending = 0, scrolled = false;
+  // ขยับครั้งเดียว: หลังผู้ใช้เลื่อนหน้าจอครั้งแรก และการ์ดอยู่ในบริเวณเต็มหน้าจอ
+  window.addEventListener('scroll', () => { if(!scrolled){ scrolled = true; schedulePeek(); } }, { passive: true, once: true });
   function tryPeek(){
-    if(peeked || !visible) return;
+    pending = 0;
+    if(peeked || !visible || !scrolled) return;
     if(track.querySelectorAll('.mk-card').length < 2 || index() !== 0) return;
     peeked = true;
+    track.classList.remove('peek'); void track.offsetWidth;   // รีสตาร์ทแอนิเมชัน
     track.classList.add('peek');
-    setTimeout(() => track.classList.remove('peek'), 1500);
+    setTimeout(() => track.classList.remove('peek'), 1900);
   }
+  function schedulePeek(){ if(!pending) pending = setTimeout(tryPeek, 600); }
   if('IntersectionObserver' in window){
-    // ถือว่า "อยู่เต็มหน้าจอ" เมื่อเห็นการ์ดเกินครึ่งใบ หรือการ์ดกินพื้นที่เกินครึ่งของหน้าจอ (การ์ดสูงกว่าจอ)
+    // ถือว่า "อยู่เต็มหน้าจอ" เมื่อเห็นการ์ดเกินครึ่งใบ หรือการ์ดกินพื้นที่เกินครึ่งของหน้าจอ
     new IntersectionObserver(es => {
       const e = es[0], vh = window.innerHeight || 1;
       visible = e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= vh * 0.5);
-      if(visible) setTimeout(tryPeek, 350);
+      if(visible) schedulePeek();
     }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(track);
   }
   function update(){
-    tryPeek();
+    schedulePeek();
     const n = total(), i = Math.max(0, Math.min(index(), n - 1));
     prev.disabled = i <= 0; next.disabled = i >= n - 1;
     const real = track.querySelectorAll('.mk-card').length; // นับเฉพาะการ์ดจริง (ไม่รวม skeleton/ว่าง)
