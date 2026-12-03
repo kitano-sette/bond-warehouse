@@ -612,9 +612,6 @@ function Header({ view, onAdd, onBack }) {
           <div style={{ fontSize: 12, color: C.goldSoft }}>ระบบคลังสินค้าหุ้นกู้ตลาดรอง · Back Office</div>
         </div>
       </div>
-      {view === "list" && (
-        <Button variant="accent" onClick={onAdd}><IconPlus size={16} /> เพิ่มหุ้นกู้</Button>
-      )}
     </div>
   );
 }
@@ -841,8 +838,9 @@ function ExportHighlightImage({ bonds }, ref) {
 }
 const ExportHighlightImageRF = React.forwardRef(ExportHighlightImage);
 
-function ListView({ bonds, onEdit, onDeleteReq, onExport, exporting, onToggleStatus, onToggleHighlight }) {
+function ListView({ bonds, onAdd, onEdit, onDeleteReq, onExport, exporting, onToggleStatus, onToggleHighlight }) {
   const [q, setQ] = useState("");
+  const searchWrapRef = useRef(null);
   const [expandedId, setExpandedId] = useState(null);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
@@ -1033,22 +1031,11 @@ function ListView({ bonds, onEdit, onDeleteReq, onExport, exporting, onToggleSta
 
   return (
     <div style={{ padding: 24 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 }}>
-        <div style={{ position: "relative", width: 320, maxWidth: "100%" }}>
-          <IconSearch size={16} style={{ position: "absolute", left: 12, top: 11, color: C.textMute }} />
-          <TInput placeholder="ค้นหา รหัส / ชื่อตราสาร / ผู้ออก" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 34, paddingRight: q ? 34 : undefined }} />
-          {q && (
-            <button type="button" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" onClick={() => setQ("")}
-              style={{ position: "absolute", right: 8, top: 8, width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center",
-                border: "none", borderRadius: "50%", background: "transparent", color: C.textMute, cursor: "pointer", padding: 0 }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = C.bgSoft)}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-              <IconX size={14} />
-            </button>
-          )}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 12, marginBottom: 20 }}>
+        <div style={{ display: "flex" }}>
+          <Button variant="accent" onClick={onAdd}><IconPlus size={16} /> เพิ่มหุ้นกู้</Button>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ fontSize: 12, color: C.textMute }}>ทั้งหมด {bonds.length} รายการ</span>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
           <Button variant="outline" onClick={handleExportPic} disabled={exportingPic}
             style={{ borderColor: C.gold, color: C.goldDeep }}>
             {exportingPic ? <IconLoader size={16} /> : <IconImage size={16} />} Export Pic
@@ -1061,6 +1048,22 @@ function ListView({ bonds, onEdit, onDeleteReq, onExport, exporting, onToggleSta
             {exporting ? <IconLoader size={16} /> : <IconDownload size={16} />} Export Excel
           </Button>
         </div>
+        <div ref={searchWrapRef} style={{ position: "relative", width: 320, maxWidth: "100%" }}>
+          <IconSearch size={16} style={{ position: "absolute", left: 12, top: 11, color: C.textMute }} />
+          <TInput placeholder="ค้นหา รหัส / ชื่อตราสาร / ผู้ออก" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 34, paddingRight: q ? 34 : undefined }} />
+          {q && (
+            <button type="button" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setQ(""); const el = searchWrapRef.current && searchWrapRef.current.querySelector("input"); if (el) el.focus(); }}
+              style={{ position: "absolute", right: 8, top: 8, width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center",
+                border: "none", borderRadius: "50%", background: "transparent", color: C.textMute, cursor: "pointer", padding: 0 }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = C.bgSoft)}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+              <IconX size={14} />
+            </button>
+          )}
+        </div>
+        <span style={{ fontSize: 12, color: C.textMute }}>ทั้งหมด {bonds.length} รายการ</span>
       </div>
 
       {filtered.length === 0 ? (
@@ -1072,7 +1075,7 @@ function ListView({ bonds, onEdit, onDeleteReq, onExport, exporting, onToggleSta
             {bonds.length === 0 ? "ยังไม่มีหุ้นกู้ในคลังสินค้า" : "ไม่พบรายการที่ค้นหา"}
           </p>
           <p style={{ fontSize: 14, color: C.textMute, marginTop: 4 }}>
-            {bonds.length === 0 ? "กดปุ่ม “เพิ่มหุ้นกู้” ที่มุมขวาบนเพื่อเริ่มกรอกข้อมูล" : "ลองค้นหาด้วยคำอื่น"}
+            {bonds.length === 0 ? "กดปุ่ม “เพิ่มหุ้นกู้” ด้านบนเพื่อเริ่มกรอกข้อมูล" : "ลองค้นหาด้วยคำอื่น"}
           </p>
         </div>
       ) : (
@@ -1610,8 +1613,9 @@ function PrimaryForm({ initial, onSave, onCancel, saving }) {
         <Field label="Outlook ตราสาร">{Sel("ratingInstNote", OUTLOOK_OPTIONS)}</Field>
         <Field label="สถาบันจัดอันดับ">{T("ratingBy")}</Field>
         <Field label="วันที่จัดอันดับ"><ThaiDatePicker value={p.ratingDate} onChange={(v) => set("ratingDate", v)} /></Field>
-        <Field label="ประเภทเสนอขาย">{Sel("investor", INVESTOR_OPTIONS)}</Field>
-        <div />
+        <div style={{ gridColumn: "1 / -1", width: "calc(50% + 72px)", maxWidth: "100%" }}>
+          <Field label="ประเภทเสนอขาย">{Sel("investor", INVESTOR_OPTIONS)}</Field>
+        </div>
         <Field label="จองขั้นต่ำ (บาท)">{T("minAmount")}</Field>
         <Field label="ทวีคูณละ (บาท)">{T("step")}</Field>
       </div>
@@ -1880,7 +1884,7 @@ function BondWarehouseApp() {
           <IconLoader size={22} color={C.gold} />
         </div>
       ) : view === "list" ? (
-        <ListView bonds={bonds} onEdit={(b) => { setEditing(b); setView("form"); }} onDeleteReq={setDeleteTarget}
+        <ListView bonds={bonds} onAdd={() => { setEditing(emptyBond()); setView("form"); }} onEdit={(b) => { setEditing(b); setView("form"); }} onDeleteReq={setDeleteTarget}
           onExport={handleExport} exporting={exporting} onToggleStatus={handleToggleStatus} onToggleHighlight={handleToggleHighlight} />
       ) : (
         <FormView initial={editing} onSave={handleSave} onCancel={() => { setView("list"); setEditing(null); }} />
