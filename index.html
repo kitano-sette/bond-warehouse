@@ -88,6 +88,7 @@
     padding:18px 14px 24px;
     position:relative;
     z-index:3;
+    border-top:5px solid #D9560B; /* เส้นส้มเข้มแบ่งการ์ดค้นหาหุ้นกู้ออกจากการ์ดด้านบน */
   }
   .panel-top{
     display:flex; align-items:center; justify-content:space-between;
@@ -788,6 +789,229 @@
   @media (min-width:420px){
     .filters{grid-template-columns:1fr 1fr;}
   }
+
+  /* ================= Showcase: หุ้นกู้ตลาดแรก + ตลาดรอง (Highlight) ================= */
+  .showcase{
+    max-width:600px; margin:-26px auto 0; position:relative; z-index:3;
+    background:var(--paper); border-radius:18px;
+    box-shadow:0 20px 40px -24px rgba(74,58,52,0.45);
+    padding:20px 14px 12px; overflow:hidden;
+  }
+  .showcase + .panel{margin-top:30px;}
+  .panel-heading{
+    margin:0 0 12px; font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700;
+    font-size:21px; line-height:1.25; color:var(--brown);
+  }
+  /* ---------- Quick menu ---------- */
+  .quick-menu{max-width:600px; margin:14px auto 12px; padding:0 14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; position:relative; z-index:3;}
+  .quick-menu + .showcase{margin-top:0;}
+  .quick-menu-label{font-size:12px; font-weight:700; color:var(--ink-soft); margin-right:2px;}
+  .quick-menu button{
+    font-family:inherit; font-size:12px; font-weight:700; line-height:1;
+    color:var(--maroon); background:#fff; border:1px solid var(--line);
+    padding:7px 14px; border-radius:999px; cursor:pointer;
+    transition:background .15s, border-color .15s;
+  }
+  .quick-menu button:hover{background:#FBE9C4; border-color:var(--amber2);}
+  .quick-menu button:focus-visible{outline:2px solid var(--amber2); outline-offset:2px;}
+  #filterAnchor, #secondaryBlock{scroll-margin-top:12px;}
+  .sc-block + .sc-block{margin-top:10px; padding-top:20px; border-top:1px dashed var(--line);}
+  .sc-head{display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin-bottom:12px;}
+  .sc-kicker{
+    font-size:10.5px; font-weight:800; letter-spacing:1.6px; color:var(--amber2);
+    display:flex; align-items:center; gap:6px;
+  }
+  .sc-kicker::before{content:""; width:16px; height:2px; background:var(--amber2); border-radius:2px;}
+  .sc-title{
+    margin:2px 0 0; font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700;
+    font-size:21px; line-height:1.25; color:var(--brown);
+  }
+  .sc-sub{margin:3px 0 0; font-size:12px; color:var(--ink-soft); line-height:1.45;}
+  .sc-sub .star{color:var(--gold);}
+  .sc-nav{display:flex; gap:7px; flex:none; padding-bottom:2px;}
+  .sc-nav button{
+    width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:#fff;
+    color:var(--brown); display:grid; place-items:center; cursor:pointer; padding:0;
+    transition:background .15s, border-color .15s, opacity .15s, transform .1s;
+  }
+  .sc-nav button:hover:not(:disabled){background:#FFF6E4; border-color:var(--amber1);}
+  .sc-nav button:active:not(:disabled){transform:scale(.94);}
+  .sc-nav button:disabled{opacity:.35; cursor:default;}
+  .sc-nav button:focus-visible{outline:2px solid var(--amber2); outline-offset:2px;}
+  .sc-nav svg{width:16px; height:16px;}
+
+  .sc-track{
+    display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+    margin:0 -14px; padding:0;
+  }
+  .sc-track::-webkit-scrollbar{display:none;}
+  .sc-slide{flex:0 0 100%; scroll-snap-align:center; display:flex; justify-content:center; padding:4px 14px 14px;}
+  .sc-count{text-align:center; font-size:11.5px; color:var(--ink-soft); min-height:16px; margin-top:-4px;}
+  .sc-count b{color:var(--brown);}
+
+  /* ---- 3:4 frame ---- */
+  .mk-frame{
+    width:min(100%,360px); aspect-ratio:3/4; container-type:inline-size;
+    border-radius:18px; overflow:hidden; position:relative; background:#fff;
+    border:1px solid var(--line);
+    box-shadow:0 14px 28px -16px rgba(74,58,52,.5), 0 2px 6px rgba(74,58,52,.06);
+    font-size:12px;
+  }
+  .mk-card{height:100%; display:flex; flex-direction:column; font-size:12px; color:var(--ink);}
+  .mk-card *{min-width:0;}
+
+  /* ---- Primary ---- */
+  /* การ์ดตลาดแรก: 3:4 เป็น "ความสูงขั้นต่ำ" — ถ้าเนื้อหายาวกว่า (ชื่อผู้ออก/ป้ายหลายบรรทัด) กรอบจะขยายตาม
+     ไม่ตัดปุ่ม "สนใจลงทุน" ทิ้ง (เดิม overflow:hidden ทำให้กรอบไม่ยืดและส่วนล่างถูกตัด) */
+  .pm-frame{overflow:visible; display:flex; flex-direction:column;}
+  .pm-frame .mk-card{height:auto; flex:1 0 auto;}
+  .pm-frame .pm-banner img{border-radius:17px 17px 0 0;}
+  .pm-banner{position:relative; flex:none; aspect-ratio:780/170; background:#eef3f8;}
+  .pm-banner img{width:100%; height:100%; object-fit:cover; display:block;}
+  .pm-status{
+    position:absolute; right:3cqw; bottom:2.4cqw; z-index:2;
+    background:linear-gradient(100deg,#FBE28A,#F5C542); color:var(--maroon);
+    font-weight:800; font-size:12px; font-size:max(10px,2.9cqw);
+    padding:1cqw 2.8cqw; border-radius:999px; box-shadow:0 3px 8px -2px rgba(110,46,50,.35);
+  }
+  .pm-body{flex:1; display:flex; flex-direction:column; padding:3.2cqw 5cqw 4.4cqw; gap:3.8cqw;}
+  .pm-issuer{
+    text-align:center; font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
+    font-size:14px; font-size:max(13px,4.3cqw); line-height:1.25;
+  }
+  .pm-instr{text-align:center; color:var(--ink-soft); font-size:11px; font-size:max(10px,3cqw); margin-top:-1.4cqw;}
+  .pm-chips{display:flex; flex-wrap:wrap; justify-content:center; gap:1.4cqw;}
+  .pm-chip{
+    font-size:10px; font-size:max(9.5px,2.6cqw); font-weight:700; line-height:1;
+    padding:1.1cqw 2.2cqw; border-radius:999px; background:#F6F0E3; color:var(--brown); border:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .pm-chip.call{background:#FFF1D6; color:#9A5A00; border-color:#F2CF8E;}
+  .pm-kpis{display:grid; grid-template-columns:1fr 1.35fr 1fr; gap:2cqw;}
+  .pm-kpi{
+    background:#FBF6EC; border:1px solid var(--line); border-radius:3cqw; text-align:center;
+    padding:2.2cqw 1cqw; display:flex; flex-direction:column; justify-content:center; gap:.4cqw;
+  }
+  .pm-kpi .l{font-size:10px; font-size:max(9.5px,2.7cqw); color:var(--ink-soft); line-height:1.2;}
+  .pm-kpi .v{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
+    font-size:17px; font-size:max(15px,5.6cqw); line-height:1.1;}
+  .pm-kpi .s{font-size:9.5px; font-size:max(9px,2.5cqw); color:var(--ink-soft); line-height:1.2;}
+  .pm-kpi.main{background:linear-gradient(150deg,#7B3A3F,var(--maroon)); border-color:var(--maroon);}
+  .pm-kpi.main .l,.pm-kpi.main .s{color:#F5DDB0;}
+  .pm-kpi.main .v{color:#FFE08A; font-size:max(20px,7.4cqw);}
+  .pm-rows .mk-row{padding:2.3cqw 0;}
+  .pm-rows{display:flex; flex-direction:column; background:#FAF8F3; border-radius:3cqw; padding:.6cqw 3cqw;}
+  .mk-row{display:flex; justify-content:space-between; align-items:center; gap:2.5cqw; padding:1.5cqw 0;
+    font-size:11.5px; font-size:max(10.5px,3.2cqw); line-height:1.3;}
+  .mk-row + .mk-row{border-top:1px dashed var(--line);}
+  .mk-row .k{color:var(--ink-soft); flex:none;}
+  .mk-row .v{font-weight:700; color:var(--ink); text-align:right;}
+  .mk-row .v small{font-weight:500; color:var(--ink-soft); font-size:.88em;}
+  .pm-count{
+    display:flex; align-items:center; justify-content:center; gap:2cqw; text-align:center;
+    font-size:11.5px; font-size:max(10.5px,3.2cqw); color:var(--ink); font-weight:600; margin-top:.4cqw;
+  }
+  .pm-count b{color:var(--maroon); font-variant-numeric:tabular-nums;}
+  .pm-dot{width:2cqw; height:2cqw; min-width:7px; min-height:7px; border-radius:50%; background:var(--green); flex:none;
+    box-shadow:0 0 0 0 rgba(76,139,59,.5); animation:pmPulse 1.8s infinite;}
+  .pm-count.closed .pm-dot{background:#B7AEA6; animation:none;}
+  .pm-count.live .pm-dot{background:var(--red);}
+  @keyframes pmPulse{70%{box-shadow:0 0 0 2.4cqw rgba(76,139,59,0);}100%{box-shadow:0 0 0 0 rgba(76,139,59,0);}}
+
+  .mk-btn{
+    width:100%; border:0; border-radius:3cqw; cursor:pointer; font-family:inherit; font-weight:700;
+    font-size:13.5px; font-size:max(12.5px,3.8cqw); padding:3cqw 2cqw;
+    background:linear-gradient(100deg,var(--amber1),var(--amber2)); color:#fff;
+    box-shadow:0 8px 14px -8px rgba(217,105,31,.7); transition:transform .1s, filter .15s;
+  }
+  .mk-btn:hover{filter:brightness(1.05);}
+  .mk-btn:active{transform:scale(.98);}
+  .mk-btn:focus-visible{outline:2px solid var(--maroon); outline-offset:2px;}
+  .pm-body > .mk-btn{margin-top:auto;}
+  .mk-btn.ghost{background:#fff; color:var(--brown); border:1.5px solid var(--line); box-shadow:none;}
+  .mk-btn.ghost:hover{background:#FFF6E4; border-color:var(--amber1);}
+  .mk-actions{display:flex; gap:2.4cqw;}
+  .pm-actions{margin-top:auto; padding-top:1cqw;}
+  .pm-actions .mk-btn.ghost{flex:0 0 38%;}
+
+  /* ขยับการ์ดเล็กน้อยเพื่อบอกว่ายังมีการ์ดใบถัดไป (ตลาดแรก + ตลาดรอง) */
+  @keyframes scPeek{0%,100%{transform:translateX(0);} 35%,65%{transform:translateX(-44px);}}
+  .sc-track.peek .sc-slide{animation:scPeek 1.4s ease-in-out 1;}
+
+  /* ---- Secondary (Highlight) ---- */
+  .sec-top{
+    flex:none; position:relative; overflow:hidden; color:#fff; text-align:center;
+    padding:4.6cqw 5cqw 4.4cqw;
+    background:
+      radial-gradient(80cqw 45cqw at 95% -15%, rgba(255,226,160,.28), transparent 62%),
+      linear-gradient(135deg,#7F2B3C 0%, #A3404A 52%, #C98258 120%);
+  }
+  .sec-badge{
+    display:inline-flex; align-items:center; gap:1.2cqw; font-size:10px; font-size:max(9.5px,2.7cqw);
+    font-weight:800; letter-spacing:.8px; color:#FFE08A; background:rgba(255,255,255,.12);
+    padding:.9cqw 2.6cqw; border-radius:999px;
+  }
+  .sec-code{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; letter-spacing:.5px;
+    font-size:26px; font-size:max(22px,8.6cqw); line-height:1.15; margin-top:0; overflow-wrap:anywhere;}
+  .sec-issuer{font-size:11px; font-size:max(10px,3cqw); opacity:.82; margin-top:.8cqw; line-height:1.35;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .sec-kpis{display:grid; grid-template-columns:1fr 1fr; gap:2.4cqw; padding:3.4cqw 5cqw 0;}
+  .sec-kpi{border-radius:3cqw; padding:2.2cqw 3cqw; text-align:center; background:#FBF6EC; border:1px solid var(--line);}
+  .sec-kpi .l{font-size:10.5px; font-size:max(10px,2.9cqw); color:var(--ink-soft);}
+  .sec-kpi .v{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
+    font-size:20px; font-size:max(18px,6.4cqw); line-height:1.15;}
+  .sec-kpi.ytm{background:linear-gradient(150deg,#FFF1D6,#FDE2A8); border-color:#F2CF8E;}
+  .sec-kpi.ytm .v{color:var(--maroon);}
+  .sec-rows{padding:1.2cqw 5cqw 0; display:flex; flex-direction:column;}
+  .sec-rows .mk-row{padding:2.1cqw 0;}
+  .mk-dots{display:inline-flex; gap:.9cqw; align-items:center; vertical-align:middle;}
+  .mk-dots i{width:2.1cqw; height:2.1cqw; min-width:6px; min-height:6px; border-radius:50%; background:#E8DFCF; display:block;}
+  .mk-dots i.on{background:var(--amber2);}
+  .sec-note{color:#7A1F1F;}
+  .sec-foot{margin-top:auto; padding:2cqw 5cqw 4.4cqw;}
+  .sec-foot .mk-btn.ghost{flex:0 0 38%;}
+
+  .sc-empty{
+    width:min(100%,360px); aspect-ratio:3/4; border:1.5px dashed var(--line); border-radius:18px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    color:var(--ink-soft); font-size:13px; text-align:center; padding:24px; background:#FDFBF6;
+  }
+  .sc-empty .ic{font-size:30px; color:var(--gold);}
+  .sk{background:linear-gradient(100deg,#F1EADB 30%,#FAF5EA 50%,#F1EADB 70%); background-size:200% 100%; animation:skel 1.3s linear infinite;}
+  @keyframes skel{to{background-position:-200% 0;}}
+
+  .card.sc-pulse{animation:scPulse 1.6s ease-out 1;}
+  @keyframes scPulse{0%{box-shadow:0 0 0 0 rgba(232,134,42,.65);}100%{box-shadow:0 0 0 14px rgba(232,134,42,0);}}
+
+  /* ---- Primary modal ---- */
+  .pm-modal{position:fixed; inset:0; z-index:210; display:none; align-items:flex-end; justify-content:center;
+    background:rgba(40,28,24,.62); padding:0; backdrop-filter:blur(3px);}
+  .pm-modal.open{display:flex;}
+  .pm-sheet{
+    width:min(100%,560px); max-height:94vh; max-height:94dvh; background:#fff; border-radius:20px 20px 0 0;
+    display:flex; flex-direction:column; overflow:hidden; animation:sheetUp .25s ease-out;
+  }
+  @keyframes sheetUp{from{transform:translateY(40px); opacity:0;}to{transform:none; opacity:1;}}
+  @media (min-width:640px){ .pm-modal{align-items:center;} .pm-sheet{border-radius:20px; max-height:90vh;} }
+  .pm-sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line);}
+  .pm-sheet-title{font-weight:700; color:var(--brown); font-size:14.5px; line-height:1.35;}
+  .pm-sheet-title small{display:block; font-weight:500; color:var(--ink-soft); font-size:12px;}
+  .pm-close{width:34px; height:34px; border-radius:50%; border:0; background:#EFEAE0; color:var(--brown); cursor:pointer; flex:none; display:grid; place-items:center; padding:0;}
+  .pm-sheet-body{overflow-y:auto; padding:14px 16px 6px; -webkit-overflow-scrolling:touch;}
+  .pm-sheet-body img{width:100%; height:auto; display:block; border-radius:12px; border:1px solid var(--line);}
+  .pm-hint{font-size:11.5px; color:var(--ink-soft); margin:8px 2px 0; text-align:center;}
+  .pm-warn{font-size:11px; color:#B4432E; line-height:1.5; margin:10px 2px 0;}
+  .pm-sheet-foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:#fff;}
+  .pm-sheet-foot .lbl{font-size:12px; color:var(--ink-soft); margin-bottom:8px; text-align:center;}
+  .pm-call{display:flex; gap:8px;}
+  .pm-call a{flex:1; text-align:center; text-decoration:none; padding:12px 8px; border-radius:11px; font-weight:700; font-size:14px;
+    background:linear-gradient(100deg,var(--amber1),var(--amber2)); color:#fff; box-shadow:0 8px 14px -8px rgba(217,105,31,.7);}
+  .pm-call a.alt{background:#fff; color:var(--brown); border:1.5px solid var(--line); box-shadow:none;}
+  @media (prefers-reduced-motion:reduce){
+    .pm-dot,.sk,.card.sc-pulse,.pm-sheet{animation:none;}
+    .sc-track{scroll-behavior:auto;}
+  }
 </style>
 </head>
 <body>
@@ -817,7 +1041,70 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="quick-menu" role="group" aria-label="Quick menu">
+    <span class="quick-menu-label">Quick menu</span>
+    <button type="button" id="qmSearch">ค้นหาหุ้นกู้</button>
+    <button type="button" id="qmHighlight">Highlight</button>
+  </div>
+
+  <section class="showcase" aria-label="หุ้นกู้แนะนำ">
+
+    <!-- ===== หุ้นกู้ตลาดแรก ===== -->
+    <div class="sc-block" id="primaryBlock">
+      <div class="sc-head">
+        <div>
+          <div class="sc-kicker">PRIMARY MARKET</div>
+          <h2 class="sc-title">หุ้นกู้ตลาดแรก</h2>
+          <p class="sc-sub">หุ้นกู้ที่ข้อมูลแสดงบนเว็บไซต์ สำนักงาน ก.ล.ต.</p>
+        </div>
+        <div class="sc-nav" id="primaryNav">
+          <button type="button" data-dir="-1" aria-label="ก่อนหน้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+          <button type="button" data-dir="1" aria-label="ถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+        </div>
+      </div>
+      <div class="sc-track" id="primaryTrack"></div>
+      <div class="sc-count" id="primaryCount"></div>
+    </div>
+
+    <!-- ===== หุ้นกู้ตลาดรอง (Daily Highlight) ===== -->
+    <div class="sc-block" id="secondaryBlock">
+      <div class="sc-head">
+        <div>
+          <div class="sc-kicker">SECONDARY MARKET</div>
+          <h2 class="sc-title">หุ้นกู้ตลาดรอง</h2>
+          <p class="sc-sub"><span class="star">★</span> Daily Highlight คัดเลือกโดยทีมงาน</p>
+        </div>
+        <div class="sc-nav" id="secondaryNav">
+          <button type="button" data-dir="-1" aria-label="ก่อนหน้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+          <button type="button" data-dir="1" aria-label="ถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+        </div>
+      </div>
+      <div class="sc-track" id="secondaryTrack"></div>
+      <div class="sc-count" id="secondaryCount"></div>
+    </div>
+  </section>
+
+  <!-- Modal: ตลาดแรก (โปสเตอร์ + ช่องทางจอง) -->
+  <div class="pm-modal" id="pmModal" role="dialog" aria-modal="true" aria-labelledby="pmModalTitle">
+    <div class="pm-sheet">
+      <div class="pm-sheet-head">
+        <div class="pm-sheet-title" id="pmModalTitle"></div>
+        <button type="button" class="pm-close" id="pmModalClose" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <div class="pm-sheet-body">
+        <img id="pmModalImg" alt="โปสเตอร์หุ้นกู้">
+        <div class="pm-hint">สแกน QR Code ในโปสเตอร์เพื่อดูร่างหนังสือชี้ชวน</div>
+        <div class="pm-warn">คำเตือน: การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาและทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจลงทุน ผู้ออกหุ้นกู้อยู่ระหว่างการยื่นแบบแสดงรายการข้อมูลและร่างหนังสือชี้ชวนต่อสำนักงาน ก.ล.ต. ซึ่งยังไม่มีผลบังคับใช้ ข้อมูลจึงอาจมีการเปลี่ยนแปลงได้</div>
+      </div>
+      <div class="pm-sheet-foot">
+        <div class="lbl" id="pmModalDealer"></div>
+        <div class="pm-call" id="pmModalCall"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="filterAnchor">
+    <h2 class="panel-heading">ค้นหาหุ้นกู้</h2>
     <div class="panel-top">
       <div class="flag">เสนอขาย (หุ้นกู้ตลาดรอง)</div>
       <div class="date-pill" id="datePill">5 สิงหาคม 2569</div>
@@ -1503,6 +1790,7 @@ function mapWarehouseBond(w){
     // so only the perpetual flag can be reconciled to a feature tag here.
     feature: w.perpetual ? 'perp' : 'normal',
     highlight: !!w.highlight,
+    _maturity: w.maturityDate || '',
     _updatedAt: w.updatedAt || '',
     _createdAt: w.createdAt || '',
     _addedViaApp: !!w.addedViaApp,
@@ -1553,6 +1841,8 @@ async function loadBondsFromWarehouse(){
 }
 async function refreshBonds(){
   BONDS = await loadBondsFromWarehouse();
+  bondsLoaded = true;
+  renderSecondary();
   pruneCart();
   updateCartFabBadge();
   render();
@@ -2613,7 +2903,305 @@ cartOverlayEl.addEventListener('click', (e)=>{
 updateCartFabBadge();
 
 updateDatePill();
+/* ================= Showcase: หุ้นกู้ตลาดแรก + ตลาดรอง (Highlight) ================= */
+// ---- หุ้นกู้ตลาดแรก: โหลดจากตาราง Supabase "primary_bonds" (กรอกที่ Bond Warehouse > แท็บหุ้นกู้ตลาดแรก) ----
+let PRIMARY_BONDS = []; // โหลดจากตาราง Supabase "primary_bonds" (กรอกที่ Bond Warehouse > แท็บหุ้นกู้ตลาดแรก)
+
+let bondsLoaded = false;
+const SC_TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function scEsc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function scDateParts(iso){ // "2026-12-21T.." -> {d, m, y(พ.ศ.)}
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? { d: +m[3], m: +m[2] - 1, y: +m[1] + 543 } : null;
+}
+function scRangeTH(openIso, closeIso){
+  const a = scDateParts(openIso), b = scDateParts(closeIso);
+  if(!a || !b) return '-';
+  if(a.y === b.y && a.m === b.m) return `${a.d} – ${b.d} ${SC_TH_MONTHS[a.m]} ${a.y}`;
+  return `${a.d} ${SC_TH_MONTHS[a.m]} – ${b.d} ${SC_TH_MONTHS[b.m]} ${b.y}`;
+}
+
+/* ---------- Primary card ---------- */
+// ป้ายสถานะบนการ์ด (อัตโนมัติ ให้ตรงกับ Bond Warehouse):
+// "คาดว่าจะเสนอขาย" จนถึง 23:59 ก่อนวันขายจริง แล้วเปลี่ยนเป็น "เสนอขาย" ตั้งแต่ 00:00 (เวลาไทย) ของวันขายจริง
+// วันขายจริง = วันที่ของ "เปิดจองซื้อ" (openAt)
+function pmBangkokToday(){
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function pmStatusLabel(p){
+  const saleDay = String(p.openAt || '').slice(0, 10);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(saleDay) && pmBangkokToday() >= saleDay) return 'เสนอขาย';
+  return 'คาดว่าจะเสนอขาย';
+}
+function pmOutlookText(v){
+  // แสดงเฉพาะ Stable เท่านั้น — Outlook อื่น (Positive/Negative/Developing ฯลฯ) ไม่แสดง
+  const t = String(v || '').trim();
+  return /^stable(\s+outlook)?$/i.test(t) ? 'Stable' : '';
+}
+function pmCountdown(p){
+  const now = Date.now(), o = new Date(p.openAt).getTime(), c = new Date(p.closeAt).getTime();
+  const z = n => String(n).padStart(2, '0');
+  const fmt = ms => {
+    const m = Math.max(0, Math.floor(ms / 60000));
+    return `<b>${z(Math.floor(m / 1440))}</b> วัน <b>${z(Math.floor((m % 1440) / 60))}</b> ชั่วโมง <b>${z(m % 60)}</b> นาที`;
+  };
+  if(now < o) return { cls: '', html: 'ปิดแสดงความสนใจในอีก ' + fmt(o - now) };
+  if(now <= c) return { cls: 'live', html: 'เปิดจองซื้อแล้ว · ปิดในอีก ' + fmt(c - now) };
+  return { cls: 'closed', html: 'ปิดจองซื้อแล้ว' };
+}
+function primaryCardHTML(p, i){
+  const cd = pmCountdown(p);
+  return `
+  <div class="sc-slide">
+    <div class="mk-frame pm-frame"><article class="mk-card">
+      <div class="pm-banner">
+        <img src="${p.banner}" alt="${scEsc(p.issuer)}" loading="lazy">
+        <span class="pm-status" data-pm-status="${i}">${scEsc(pmStatusLabel(p))}</span>
+      </div>
+      <div class="pm-body">
+        <div class="pm-issuer">${scEsc(p.issuer)}</div>
+        <div class="pm-chips">${p.chips.map(c => `<span class="pm-chip${/call/i.test(c) ? ' call' : ''}">${scEsc(c)}</span>`).join('')}</div>
+        <div class="pm-kpis">
+          <div class="pm-kpi"><div class="l">อายุหุ้นกู้</div><div class="v">${scEsc(p.tenor || '-')}</div></div>
+          <div class="pm-kpi main"><div class="l">อัตราดอกเบี้ยคงที่</div><div class="v">${p.coupon ? scEsc(p.coupon) + '%' : '-'}</div><div class="s">${scEsc(p.couponNote)}</div></div>
+          <div class="pm-kpi"><div class="l">ครบกำหนดไถ่ถอน</div><div class="v">${scEsc(p.maturityYear || '-')}</div><div class="s">(พ.ศ.)</div></div>
+        </div>
+        <div class="pm-rows">
+          <div class="mk-row"><span class="k">เปิดจองซื้อ</span><span class="v">${scRangeTH(p.openAt, p.closeAt)}</span></div>
+          <div class="mk-row"><span class="k">อันดับเครดิต(บริษัท) <small>(${scEsc([p.ratingBy, p.ratingDate].filter(Boolean).join(' · '))})</small></span><span class="v">${scEsc(p.ratingText || '-')} <small>${scEsc(pmOutlookText(p.ratingNote))}</small></span></div>
+          ${p.ratingInstText ? `<div class="mk-row"><span class="k">อันดับเครดิต(ตราสาร)</span><span class="v">${scEsc(p.ratingInstText)} <small>${scEsc(pmOutlookText(p.ratingInstNote))}</small></span></div>` : ''}
+          <div class="mk-row"><span class="k">ประเภทเสนอขาย</span><span class="v">${scEsc(p.investor || '-')}</span></div>
+          <div class="mk-row"><span class="k">จองขั้นต่ำ</span><span class="v">${scEsc(p.minAmount)} บาท <small>ทวีคูณละ ${scEsc(p.step)}</small></span></div>
+        </div>
+        <div class="pm-count ${cd.cls}" data-pm-count="${i}"><span class="pm-dot"></span><span class="t">${cd.html}</span></div>
+        <div class="pm-actions mk-actions">
+          <button type="button" class="mk-btn ghost" data-act="pm-more" data-i="${i}">อ่านเพิ่มเติม</button>
+          <button type="button" class="mk-btn" data-act="pm-buy" data-i="${i}">สนใจลงทุน</button>
+        </div>
+      </div>
+    </article></div>
+  </div>`;
+}
+function renderPrimary(){
+  const track = document.getElementById('primaryTrack');
+  track.innerHTML = PRIMARY_BONDS.map(primaryCardHTML).join('');
+  const blk = document.getElementById('primaryBlock'); if(blk) blk.style.display = PRIMARY_BONDS.length ? '' : 'none';
+  primaryCarousel.update();
+}
+function pmTick(){
+  document.querySelectorAll('[data-pm-count]').forEach(el => {
+    const p = PRIMARY_BONDS[+el.dataset.pmCount]; if(!p) return;
+    const cd = pmCountdown(p);
+    el.className = 'pm-count ' + cd.cls;
+    el.querySelector('.t').innerHTML = cd.html;
+  });
+  document.querySelectorAll('[data-pm-status]').forEach(el => {
+    const p = PRIMARY_BONDS[+el.dataset.pmStatus]; if(!p) return;
+    const t = pmStatusLabel(p);
+    if(el.textContent !== t) el.textContent = t;
+  });
+}
+
+/* ---------- Secondary (Daily Highlight) card ---------- */
+function scLifeYMD(dateStr){
+  if(!dateStr) return null;
+  const m = new Date(dateStr + 'T00:00:00');
+  if(isNaN(m.getTime())) return null;
+  const n = new Date(); const t = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if(m <= t) return null;
+  let y = m.getFullYear() - t.getFullYear(), mo = m.getMonth() - t.getMonth(), d = m.getDate() - t.getDate();
+  if(d < 0){ mo--; d += new Date(m.getFullYear(), m.getMonth(), 0).getDate(); }
+  if(mo < 0){ y--; mo += 12; }
+  return { y, mo, d };
+}
+function scLifeText(b){
+  const r = scLifeYMD(b._maturity);
+  if(r){
+    const parts = [];
+    if(r.y) parts.push(r.y + ' ปี');
+    if(r.mo) parts.push(r.mo + ' เดือน');
+    if(r.d) parts.push(r.d + ' วัน');
+    return parts.join(' ') || '0 วัน';
+  }
+  if(b.life === 'PERP') return 'ไม่มีกำหนดอายุ';
+  return (b.life || '-') + ' ปี';
+}
+function scFeatureLabel(f){
+  return ({ perp:'Perpetual', call:'Call Option', sll:'Sustainability-Linked' })[f] || 'หุ้นกู้ปกติ';
+}
+function scRiskDots(n){
+  let h = '';
+  for(let i = 1; i <= 8; i++) h += `<i class="${i <= n ? 'on' : ''}"></i>`;
+  return `<span class="mk-dots" aria-hidden="true">${h}</span>`;
+}
+function secondaryCardHTML(b){
+  const hasRights = !!(b.rights && String(b.rights).trim() !== '');
+  const isPerp = b.feature === 'perp';
+  const isCall = hasRights && /call/i.test(b.rights);
+  const noteParts = [];
+  if(isPerp) noteParts.push('Perpetual');
+  if(isCall) noteParts.push('Call Option');
+  else if(hasRights) noteParts.push(String(b.rights).trim());
+  const note = noteParts.length ? noteParts.join(' · ') : 'หุ้นกู้ปกติ';
+  return `
+  <div class="sc-slide">
+    <div class="mk-frame"><article class="mk-card">
+      <div class="sec-top">
+        <div class="sec-code">${scEsc(b.code)}</div>
+        <div class="sec-issuer">${scEsc(b.bondName || b.issuer)}</div>
+      </div>
+      <div class="sec-kpis">
+        <div class="sec-kpi ytm"><div class="l">อัตราผลตอบแทน (YTM)</div><div class="v">${b.ytm.toFixed(2)}%</div></div>
+        <div class="sec-kpi"><div class="l">อัตราดอกเบี้ย (Coupon)</div><div class="v">${b.coupon.toFixed(2)}%</div></div>
+      </div>
+      <div class="sec-rows">
+        <div class="mk-row"><span class="k">จำนวนที่เสนอขาย</span><span class="v">${scEsc(b.amount)} ล้านบาท</span></div>
+        <div class="mk-row"><span class="k">เครดิตบริษัท</span><span class="v">${scEsc(b.ratingCompanyLabel || '-')}</span></div>
+        <div class="mk-row"><span class="k">เครดิตตราสาร</span><span class="v">${scEsc(b.ratingLabel || '-')}</span></div>
+        <div class="mk-row"><span class="k">อายุคงเหลือ</span><span class="v">${scEsc(scLifeText(b))}</span></div>
+        <div class="mk-row"><span class="k">ประเภทเสนอขาย</span><span class="v">${scEsc(b.investor)}</span></div>
+        <div class="mk-row"><span class="k">ความเสี่ยง</span><span class="v">${scRiskDots(b.risk)} <small>${b.risk}/8</small></span></div>
+        <div class="mk-row"><span class="k">ซื้อขั้นต่ำ</span><span class="v">${scEsc(b.minPurchase)} บาท</span></div>
+        <div class="mk-row"><span class="k">หมายเหตุ</span><span class="v sec-note">${scEsc(note)}</span></div>
+      </div>
+      <div class="sec-foot mk-actions">
+        <button type="button" class="mk-btn ghost" data-act="sc-more" data-uid="${scEsc(b._uid)}">อ่านเพิ่มเติม</button>
+        <button type="button" class="mk-btn" data-act="sc-buy" data-uid="${scEsc(b._uid)}">สนใจลงทุน</button>
+      </div>
+    </article></div>
+  </div>`;
+}
+function renderSecondary(){
+  const track = document.getElementById('secondaryTrack');
+  const keep = secondaryCarousel.index();
+  if(!bondsLoaded){
+    track.innerHTML = `<div class="sc-slide"><div class="mk-frame sk" aria-busy="true" aria-label="กำลังโหลด"></div></div>`;
+  } else {
+    const list = BONDS.filter(b => b.highlight);
+    track.innerHTML = list.length
+      ? list.map(secondaryCardHTML).join('')
+      : `<div class="sc-slide"><div class="sc-empty"><div class="ic">★</div><div>วันนี้ยังไม่มีหุ้นกู้ Highlight<br>ดูหุ้นกู้ทั้งหมดได้ด้านล่าง</div></div></div>`;
+    const n = list.length;
+    if(n > 1 && keep > 0){
+      const prev = track.style.scrollBehavior; track.style.scrollBehavior = 'auto';
+      track.scrollLeft = Math.min(keep, n - 1) * track.clientWidth;
+      track.style.scrollBehavior = prev;
+    }
+  }
+  secondaryCarousel.update();
+}
+
+/* ---------- Carousel (swipe + ลูกศร) ---------- */
+function scCarousel(trackId, navId, countId){
+  const track = document.getElementById(trackId);
+  const nav = document.getElementById(navId);
+  const prev = nav.querySelector('[data-dir="-1"]'), next = nav.querySelector('[data-dir="1"]');
+  const count = document.getElementById(countId);
+  const total = () => track.querySelectorAll('.sc-slide').length;
+  const index = () => track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+  let visible = false, peeked = false;
+  function tryPeek(){
+    if(peeked || !visible) return;
+    if(track.querySelectorAll('.mk-card').length < 2 || index() !== 0) return;
+    peeked = true;
+    track.classList.add('peek');
+    setTimeout(() => track.classList.remove('peek'), 1500);
+  }
+  if('IntersectionObserver' in window){
+    // ถือว่า "อยู่เต็มหน้าจอ" เมื่อเห็นการ์ดเกินครึ่งใบ หรือการ์ดกินพื้นที่เกินครึ่งของหน้าจอ (การ์ดสูงกว่าจอ)
+    new IntersectionObserver(es => {
+      const e = es[0], vh = window.innerHeight || 1;
+      visible = e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= vh * 0.5);
+      if(visible) setTimeout(tryPeek, 350);
+    }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(track);
+  }
+  function update(){
+    tryPeek();
+    const n = total(), i = Math.max(0, Math.min(index(), n - 1));
+    prev.disabled = i <= 0; next.disabled = i >= n - 1;
+    const real = track.querySelectorAll('.mk-card').length; // นับเฉพาะการ์ดจริง (ไม่รวม skeleton/ว่าง)
+    count.innerHTML = real > 1 ? `<b>${i + 1}</b> / ${real}` : '';
+  }
+  [prev, next].forEach(btn => btn.addEventListener('click', () => {
+    track.scrollBy({ left: +btn.dataset.dir * track.clientWidth, behavior: 'smooth' });
+  }));
+  let raf = 0;
+  track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('resize', update);
+  return { update, index };
+}
+const primaryCarousel = scCarousel('primaryTrack', 'primaryNav', 'primaryCount');
+const secondaryCarousel = scCarousel('secondaryTrack', 'secondaryNav', 'secondaryCount');
+
+/* ---------- Actions ---------- */
+function scFindListBtn(uid){
+  return document.querySelector(`#cards .buy-btn[data-code="${uid}"]`);
+}
+function scGoToBond(uid, openBuy){
+  let btn = scFindListBtn(uid);
+  if(!btn){                       // ถูกตัวกรองซ่อนอยู่ → ล้างตัวกรองแล้วหาใหม่
+    const reset = document.getElementById('resetBtn');
+    if(reset) reset.click();
+    btn = scFindListBtn(uid);
+  }
+  if(!btn) return;
+  const card = btn.closest('.card');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.remove('sc-pulse'); void card.offsetWidth; card.classList.add('sc-pulse');
+  const panel = document.getElementById('expand-' + uid);
+  if(openBuy && !(panel && panel.classList.contains('open'))) setTimeout(() => btn.click(), 500);
+}
+const pmModalEl = document.getElementById('pmModal');
+function pmOpenModal(i){
+  const p = PRIMARY_BONDS[i]; if(!p) return;
+  document.getElementById('pmModalTitle').innerHTML = `${scEsc(p.issuer)}`;
+  const img = document.getElementById('pmModalImg'); img.src = p.poster; img.alt = 'โปสเตอร์ ' + p.issuer;
+  document.getElementById('pmModalDealer').textContent = p.dealer ? 'จองซื้อผ่าน ' + p.dealer : '';
+  document.getElementById('pmModalCall').innerHTML = (p.phones || []).map((t, k) =>
+    `<a class="${k ? 'alt' : ''}" href="tel:${t.replace(/[^0-9+]/g, '')}">โทร ${scEsc(t)}</a>`).join('');
+  pmModalEl.classList.add('open'); document.body.style.overflow = 'hidden';
+}
+function pmCloseModal(){ pmModalEl.classList.remove('open'); document.body.style.overflow = ''; }
+document.getElementById('pmModalClose').addEventListener('click', pmCloseModal);
+pmModalEl.addEventListener('click', e => { if(e.target === pmModalEl) pmCloseModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && pmModalEl.classList.contains('open')) pmCloseModal(); });
+
+document.querySelector('.showcase').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act;
+  if(act === 'pm-open') pmOpenModal(+b.dataset.i);
+  else if(act === 'sc-more') scGoToBond(b.dataset.uid, false);
+  else if(act === 'sc-buy') scGoToBond(b.dataset.uid, true);
+});
+
+renderPrimary();
+renderSecondary();
+setInterval(pmTick, 30000);
+
 refreshBonds(); // initial load from Supabase
+
+// ---------- หุ้นกู้ตลาดแรก: โหลดจาก Supabase (กรอกที่ Bond Warehouse) ----------
+// การ์ดที่พ้นเวลา closeAt แล้วจะไม่แสดงอัตโนมัติ
+async function loadPrimary(){
+  if (!SUPABASE_CONFIGURED || !sb) { PRIMARY_BONDS = []; renderPrimary(); return; }
+  const { data, error } = await sb.from('primary_bonds').select('*');
+  if (error) { console.error('primary_bonds:', error); PRIMARY_BONDS = []; renderPrimary(); return; }
+  const now = Date.now();
+  PRIMARY_BONDS = (data || [])
+    .map(r => Object.assign({ chips: [], phones: [] }, r.data || {}, { id: r.id, banner: r.banner, poster: r.poster }))
+    .filter(p => p.banner && new Date(p.closeAt).getTime() >= now)
+    .sort((a, b) => new Date(a.openAt) - new Date(b.openAt));
+  renderPrimary();
+}
+loadPrimary();
+if (SUPABASE_CONFIGURED && sb) {
+  sb.channel('primary-changes-screener')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'primary_bonds' }, loadPrimary)
+    .subscribe();
+}
+setInterval(loadPrimary, 10 * 60 * 1000); // ตัดการ์ดที่ปิดจองแล้วออกเอง
 
 // ---------- Keep in sync with Bond Warehouse in real time ----------
 // Fires immediately (on ANY device/browser) when Bond Warehouse adds, edits,
@@ -2630,6 +3218,17 @@ if (SUPABASE_CONFIGURED && sb) {
 }
 // Also refresh when the tab regains focus/visibility.
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshBonds(); });
+</script>
+<script>
+(function(){
+  function go(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  var a=document.getElementById('qmSearch'), b=document.getElementById('qmHighlight');
+  if(a) a.addEventListener('click',function(){ go('filterAnchor'); });
+  if(b) b.addEventListener('click',function(){ go('secondaryBlock'); });
+})();
 </script>
 </body>
 </html>
