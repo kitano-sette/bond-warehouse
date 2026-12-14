@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo Manager | จัดการโลโก้ผู้ออกหุ้นกู้</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--brown:#5b3a29;--gold:#c8962e;--bg:#faf6f0;--card:#fff;--line:#e8dfd2;--muted:#8a7a6c;--ok:#2e7d4f;--bad:#b4432e;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai","Sarabun",sans-serif;background:var(--bg);color:var(--brown);}
+  header{padding:16px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5;}
+  h1{margin:0 0 4px;font-size:18px;}
+  .sub{font-size:12.5px;color:var(--muted);}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .bar input{flex:1 1 180px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;}
+  .chip{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:13px;cursor:pointer;color:var(--brown);}
+  .chip.on{background:var(--brown);color:#fff;border-color:var(--brown);}
+  main{padding:12px;max-width:900px;margin:0 auto;display:grid;gap:10px;}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;}
+  .nm{font-weight:700;font-size:14.5px;}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all;}
+  .logos{display:flex;gap:12px;margin:10px 0;}
+  .lb{flex:1;border:1px dashed var(--line);border-radius:10px;padding:8px;text-align:center;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
+  .lb .cap{font-size:11.5px;color:var(--muted);}
+  .lb .box{width:64px;height:64px;display:flex;align-items:center;justify-content:center;}
+  .lb img{max-width:100%;max-height:100%;object-fit:contain;}
+  .tag{font-size:11.5px;font-weight:700;}
+  .tag.ok{color:var(--ok);} .tag.bad{color:var(--bad);}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  button,.btn{padding:8px 12px;border-radius:8px;border:1px solid var(--brown);background:var(--brown);color:#fff;font-size:13px;cursor:pointer;}
+  button.ghost{background:#fff;color:var(--brown);}
+  button.del{background:#fff;color:var(--bad);border-color:var(--bad);}
+  button:disabled{opacity:.5;cursor:default;}
+  label.sw{display:flex;align-items:center;gap:6px;font-size:13px;}
+  #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;max-width:90vw;z-index:20;}
+  #msg.err{background:var(--bad);}
+  .empty{padding:30px;text-align:center;color:var(--muted);}
+</style>
+</head>
+<body>
+<header>
+  <h1>จัดการโลโก้ผู้ออกหุ้นกู้</h1>
+  <div class="sub">เทียบโลโก้ Brandfetch กับโลโก้ของเรา · อัปโหลดโลโก้สำรองลง Supabase Storage (bucket: issuer-logos)</div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อ / ticker / โดเมน">
+    <button class="chip on" data-f="all">ทั้งหมด</button>
+    <button class="chip" data-f="nobf">Brandfetch ไม่มีโลโก้</button>
+    <button class="chip" data-f="own">มีโลโก้ของเรา</button>
+  </div>
+</header>
+<main id="list"><div class="empty">กำลังโหลด…</div></main>
+<div id="msg"></div>
+
+<script>
+// ใช้ค่าเดียวกับ index.html / bond-warehouse.html
+const SUPABASE_URL = "https://tenxmodzwveejywfkfoi.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbnhtb2R6d3ZlZWp5d2ZrZm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2NzUwMTQsImV4cCI6MjEwMjI1MTAxNH0.7F1GZxsDgdRb2NfVXjOUs3OVxEXcvc3HHy4OgWIGhcc";
+const BRANDFETCH_CLIENT_ID = "1idLAdw49TU1gIg27Ja";
+const BUCKET = "issuer-logos";
+const MAX_PX = 320; // ย่อภาพ raster ให้ด้านยาวสุดไม่เกินนี้
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let ROWS = [];
+const BF_MISSING = new Set(); // issuer_key ที่ Brandfetch โหลดไม่ขึ้น
+let filter = 'all', query = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t, err){ const m = $('#msg'); m.textContent = t; m.className = err ? 'err' : ''; m.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => m.style.display = 'none', 3500); }
+
+function domainOf(r){
+  return String(r.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+}
+function bfUrl(r){
+  const d = domainOf(r); if(!d) return '';
+  return 'https://cdn.brandfetch.io/domain/' + encodeURIComponent(d) + '/w/128/h/128/fallback/404?c=' + BRANDFETCH_CLIENT_ID;
+}
+
+async function load(){
+  const { data, error } = await sb.from('issuers').select('*').order('name_th');
+  if(error){ $('#list').innerHTML = '<div class="empty">โหลดไม่สำเร็จ: ' + esc(error.message) + '<br>(รัน setup-issuer-logos.sql แล้วหรือยัง?)</div>'; return; }
+  ROWS = data || [];
+  render();
+}
+
+function render(){
+  const q = query.trim().toLowerCase();
+  const rows = ROWS.filter(r => {
+    if(filter === 'own' && !r.own_logo_url) return false;
+    if(filter === 'nobf' && !(BF_MISSING.has(r.issuer_key) || !domainOf(r))) return false;
+    if(!q) return true;
+    return [r.name_th, r.name_en, r.ticker, r.domain, r.issuer_key].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  if(!rows.length){ $('#list').innerHTML = '<div class="empty">ไม่พบรายการ</div>'; return; }
+  $('#list').innerHTML = rows.map(r => {
+    const k = esc(r.issuer_key), bf = bfUrl(r);
+    const missing = BF_MISSING.has(r.issuer_key) || !bf;
+    return `<div class="row" data-k="${k}">
+      <div class="nm">${esc(r.name_th || r.name_en || r.issuer_key)}</div>
+      <div class="meta">${esc(r.ticker || '')} ${r.ticker ? '·' : ''} ${esc(domainOf(r) || 'ไม่มีโดเมน')} · key: ${k}</div>
+      <div class="logos">
+        <div class="lb"><div class="box">${bf && !missing ? `<img src="${esc(bf)}" alt="" data-bf="${k}" referrerpolicy="origin">` : ''}</div>
+          <div class="cap">Brandfetch</div>
+          <div class="tag ${missing ? 'bad' : 'ok'}" data-bft="${k}">${bf ? (missing ? 'ไม่พบโลโก้' : 'มีโลโก้') : 'ไม่มีโดเมน'}</div></div>
+        <div class="lb"><div class="box">${r.own_logo_url ? `<img src="${esc(r.own_logo_url)}" alt="">` : ''}</div>
+          <div class="cap">โลโก้ของเรา</div>
+          <div class="tag ${r.own_logo_url ? 'ok' : ''}">${r.own_logo_url ? 'อัปโหลดแล้ว' : 'ยังไม่มี'}</div></div>
+      </div>
+      <div class="acts">
+        <button data-up="${k}">${r.own_logo_url ? 'เปลี่ยนไฟล์' : 'อัปโหลดโลโก้'}</button>
+        ${r.own_logo_url ? `<label class="sw"><input type="checkbox" data-src="${k}" ${r.logo_source === 'own' ? 'checked' : ''}> ใช้ของเราแทน Brandfetch (Brandfetch โลโก้ผิด)</label>
+        <button class="del" data-del="${k}">ลบ</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Brandfetch โหลดไม่ขึ้น -> ทำเครื่องหมายว่าไม่มี
+document.addEventListener('error', e => {
+  const img = e.target;
+  if(!img || img.tagName !== 'IMG' || !img.dataset.bf) return;
+  BF_MISSING.add(img.dataset.bf);
+  img.remove();
+  const t = document.querySelector('[data-bft="' + CSS.escape(img.dataset.bf) + '"]');
+  if(t){ t.textContent = 'ไม่พบโลโก้'; t.className = 'tag bad'; }
+}, true);
+
+// ย่อภาพ raster เป็น PNG (SVG ใช้ไฟล์เดิม)
+function prepare(file){
+  return new Promise((resolve, reject) => {
+    if(file.type === 'image/svg+xml') return resolve({ blob: file, ext: 'svg', type: 'image/svg+xml' });
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('รองรับเฉพาะ PNG, JPG, WEBP, SVG'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, MAX_PX / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve({ blob: b, ext: 'png', type: 'image/png' }) : reject(new Error('แปลงภาพไม่สำเร็จ')); }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('อ่านไฟล์ภาพไม่ได้')); };
+    img.src = url;
+  });
+}
+
+async function upload(key, file){
+  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
+  try{
+    const p = await prepare(file);
+    if(p.blob.size > 1048576) throw new Error('ไฟล์ใหญ่เกิน 1 MB');
+    const path = key + '.' + p.ext;
+    const { error: e1 } = await sb.storage.from(BUCKET).upload(path, p.blob, { upsert: true, contentType: p.type, cacheControl: '3600' });
+    if(e1) throw e1;
+    // ถ้าเปลี่ยนนามสกุล (เช่น svg -> png) ลบไฟล์เก่าทิ้ง
+    if(r.logo_path && r.logo_path !== path) await sb.storage.from(BUCKET).remove([r.logo_path]);
+    const pub = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl + '?v=' + Date.now(); // ?v= กันแคชเมื่อแทนที่ไฟล์
+    const patch = { own_logo_url: pub, logo_path: path };
+    // ถ้า Brandfetch ไม่มีโลโก้ ให้ถือว่าใช้ของเราได้เลย (สถานะ none -> ไม่ซ่อน)
+    const { error: e2 } = await sb.from('issuers').update(patch).eq('issuer_key', key);
+    if(e2) throw e2;
+    Object.assign(r, patch);
+    toast('อัปโหลดแล้ว: ' + (r.name_th || key));
+    render();
+  }catch(err){ toast('ผิดพลาด: ' + (err.message || err), true); }
+}
+
+async function setSource(key, own){
+  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
+  const v = own ? 'own' : 'auto';
+  const { error } = await sb.from('issuers').update({ logo_source: v }).eq('issuer_key', key);
+  if(error){ toast('ผิดพลาด: ' + error.message, true); render(); return; }
+  r.logo_source = v; toast(own ? 'ใช้โลโก้ของเราแทน Brandfetch' : 'ใช้ Brandfetch ก่อน แล้วสำรองด้วยของเรา');
+}
+
+async function removeLogo(key){
+  const r = ROWS.find(x => x.issuer_key === key); if(!r) return;
+  if(!confirm('ลบโลโก้ของ ' + (r.name_th || key) + ' ?')) return;
+  try{
+    if(r.logo_path){ const { error } = await sb.storage.from(BUCKET).remove([r.logo_path]); if(error) throw error; }
+    const patch = { own_logo_url: null, logo_path: null, logo_source: 'auto' };
+    const { error: e2 } = await sb.from('issuers').update(patch).eq('issuer_key', key);
+    if(e2) throw e2;
+    Object.assign(r, patch); toast('ลบแล้ว'); render();
+  }catch(err){ toast('ผิดพลาด: ' + (err.message || err), true); }
+}
+
+// events
+const picker = document.createElement('input');
+picker.type = 'file'; picker.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+let pickKey = null;
+picker.onchange = () => { const f = picker.files[0]; picker.value = ''; if(f && pickKey) upload(pickKey, f); };
+
+$('#list').addEventListener('click', e => {
+  const u = e.target.closest('[data-up]'); if(u){ pickKey = u.dataset.up; picker.click(); return; }
+  const d = e.target.closest('[data-del]'); if(d) removeLogo(d.dataset.del);
+});
+$('#list').addEventListener('change', e => { const c = e.target.closest('[data-src]'); if(c) setSource(c.dataset.src, c.checked); });
+$('#q').addEventListener('input', e => { query = e.target.value; render(); });
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+  filter = b.dataset.f; render();
+}));
+
+load();
+</script>
+</body>
+</html>
