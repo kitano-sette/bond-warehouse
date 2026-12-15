@@ -326,6 +326,18 @@
   .card-head{display:flex; justify-content:space-between; gap:8px; align-items:flex-start;}
   .bond-name{font-weight:700; color:var(--brown); font-size:16px;}
   .bond-name .star{color:var(--gold); margin-right:4px;}
+
+  /* ---------- Issuer logo (Brandfetch) ---------- */
+  .il{flex:none; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; vertical-align:middle;}
+  .il:empty{display:none;}
+  .il img{width:100%; height:100%; object-fit:contain; display:block; animation:ilIn .25s ease-out;}
+  @keyframes ilIn{from{opacity:0; transform:scale(.92);}to{opacity:1; transform:none;}}
+  .il-sm{width:26px; height:26px;}
+  .il-lg{width:32px; width:max(32px,10.4cqw); height:32px; height:max(32px,10.4cqw);}
+  .bn-row{display:flex; align-items:center; gap:7px;}
+  .bn-row .star{color:var(--gold); line-height:1; flex:none;}
+  .sec-brand{display:flex; align-items:center; justify-content:center; gap:2.4cqw;}
+  .sec-brand .sec-code{min-width:0;}
   .new-badge{
     display:block;
     width:fit-content;
@@ -802,6 +814,7 @@
     margin:0 0 12px; font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700;
     font-size:21px; line-height:1.25; color:var(--brown);
   }
+  .sc-kicker + .panel-heading{margin-top:2px;}
   /* ---------- Quick menu ---------- */
   .quick-menu{max-width:600px; margin:14px auto 12px; padding:0 14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; position:relative; z-index:3;}
   .quick-menu + .showcase{margin-top:0;}
@@ -847,6 +860,12 @@
   }
   .sc-track::-webkit-scrollbar{display:none;}
   .sc-slide{flex:0 0 100%; scroll-snap-align:center; display:flex; justify-content:center; padding:4px 14px 14px;}
+  /* จอกว้าง (iPad/PC): สไลด์กว้างเท่าการ์ด เพื่อให้เห็นการ์ดใบถัดไปโผล่ขอบขวา */
+  @media (min-width:430px){
+    .sc-slide{flex:0 0 min(100%,388px); scroll-snap-align:start;}
+    .sc-slide:only-child{margin:0 auto;}
+    .sc-track.peek .sc-slide{animation:none;}
+  }
   .sc-count{text-align:center; font-size:11.5px; color:var(--ink-soft); min-height:16px; margin-top:-4px;}
   .sc-count b{color:var(--brown);}
 
@@ -866,25 +885,29 @@
      ไม่ตัดปุ่ม "สนใจลงทุน" ทิ้ง (เดิม overflow:hidden ทำให้กรอบไม่ยืดและส่วนล่างถูกตัด) */
   .pm-frame{overflow:visible; display:flex; flex-direction:column;}
   .pm-frame .mk-card{height:auto; flex:1 0 auto;}
-  .pm-frame .pm-banner img{border-radius:17px 17px 0 0;}
-  .pm-banner{position:relative; flex:none; aspect-ratio:780/170; background:#eef3f8;}
-  .pm-banner img{width:100%; height:100%; object-fit:cover; display:block;}
+  /* โลโก้อยู่ในกรอบคงที่ 5:1 แบบ contain (ไม่ขยายตามภาพ) และป้ายสถานะอยู่แถวของตัวเองด้านบน ไม่ทับโลโก้ */
+  .pm-banner{flex:none; display:flex; flex-direction:column; background:#fff; border-radius:17px 17px 0 0; padding:2.4cqw 3cqw 0;}
+  .pm-logo{width:100%; aspect-ratio:5/1; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .pm-logo img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block;}
+  /* โลโก้ผู้ออก (ระบบเดียวกับการ์ดอื่น) สูงเต็มกรอบ 5:1; ถ้ายังไม่มีโลโก้ให้ซ่อนกรอบ */
+  .pm-logo .il{width:auto; height:100%; aspect-ratio:1/1;}
+  .pm-logo:has(.il:empty){display:none;}
   .pm-status{
-    position:absolute; right:3cqw; bottom:2.4cqw; z-index:2;
+    align-self:flex-end; order:-1; margin-bottom:1.2cqw; z-index:2;
     background:linear-gradient(100deg,#FBE28A,#F5C542); color:var(--maroon);
-    font-weight:800; font-size:12px; font-size:max(10px,2.9cqw);
+    font-weight:800; font-size:13px; font-size:max(11.5px,3.3cqw);
     padding:1cqw 2.8cqw; border-radius:999px; box-shadow:0 3px 8px -2px rgba(110,46,50,.35);
   }
   .pm-body{flex:1; display:flex; flex-direction:column; padding:3.2cqw 5cqw 4.4cqw; gap:3.8cqw;}
   .pm-issuer{
     text-align:center; font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
-    font-size:14px; font-size:max(13px,4.3cqw); line-height:1.25;
+    font-size:15px; font-size:max(14.5px,4.6cqw); line-height:1.3;
   }
   .pm-instr{text-align:center; color:var(--ink-soft); font-size:11px; font-size:max(10px,3cqw); margin-top:-1.4cqw;}
-  .pm-chips{display:flex; flex-wrap:wrap; justify-content:center; gap:1.4cqw;}
+  .pm-chips{display:flex; flex-wrap:nowrap; justify-content:center; gap:1cqw;}
   .pm-chip{
-    font-size:10px; font-size:max(9.5px,2.6cqw); font-weight:700; line-height:1;
-    padding:1.1cqw 2.2cqw; border-radius:999px; background:#F6F0E3; color:var(--brown); border:1px solid var(--line);
+    font-size:9.5px; font-size:2.65cqw; font-weight:700; line-height:1.1; flex:0 1 auto; min-width:0;
+    padding:1.1cqw 2cqw; border-radius:999px; background:#F6F0E3; color:var(--brown); border:1px solid var(--line);
     white-space:nowrap;
   }
   .pm-chip.call{background:#FFF1D6; color:#9A5A00; border-color:#F2CF8E;}
@@ -893,24 +916,24 @@
     background:#FBF6EC; border:1px solid var(--line); border-radius:3cqw; text-align:center;
     padding:2.2cqw 1cqw; display:flex; flex-direction:column; justify-content:center; gap:.4cqw;
   }
-  .pm-kpi .l{font-size:10px; font-size:max(9.5px,2.7cqw); color:var(--ink-soft); line-height:1.2;}
+  .pm-kpi .l{font-size:11px; font-size:max(11px,3cqw); color:#5E4F47; line-height:1.25;}
   .pm-kpi .v{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
-    font-size:17px; font-size:max(15px,5.6cqw); line-height:1.1;}
-  .pm-kpi .s{font-size:9.5px; font-size:max(9px,2.5cqw); color:var(--ink-soft); line-height:1.2;}
+    font-size:18px; font-size:max(17px,5.9cqw); line-height:1.1;}
+  .pm-kpi .s{font-size:10.5px; font-size:max(10.5px,2.8cqw); color:#5E4F47; line-height:1.2;}
   .pm-kpi.main{background:linear-gradient(150deg,#7B3A3F,var(--maroon)); border-color:var(--maroon);}
   .pm-kpi.main .l,.pm-kpi.main .s{color:#F5DDB0;}
-  .pm-kpi.main .v{color:#FFE08A; font-size:max(20px,7.4cqw);}
+  .pm-kpi.main .v{color:#FFE08A; font-size:max(22px,7.8cqw);}
   .pm-rows .mk-row{padding:2.3cqw 0;}
   .pm-rows{display:flex; flex-direction:column; background:#FAF8F3; border-radius:3cqw; padding:.6cqw 3cqw;}
   .mk-row{display:flex; justify-content:space-between; align-items:center; gap:2.5cqw; padding:1.5cqw 0;
-    font-size:11.5px; font-size:max(10.5px,3.2cqw); line-height:1.3;}
+    font-size:13px; font-size:max(12.5px,3.6cqw); line-height:1.35;}
   .mk-row + .mk-row{border-top:1px dashed var(--line);}
-  .mk-row .k{color:var(--ink-soft); flex:none;}
+  .mk-row .k{color:#5E4F47; flex:none; font-weight:500;}
   .mk-row .v{font-weight:700; color:var(--ink); text-align:right;}
   .mk-row .v small{font-weight:500; color:var(--ink-soft); font-size:.88em;}
   .pm-count{
     display:flex; align-items:center; justify-content:center; gap:2cqw; text-align:center;
-    font-size:11.5px; font-size:max(10.5px,3.2cqw); color:var(--ink); font-weight:600; margin-top:.4cqw;
+    font-size:12.5px; font-size:max(12px,3.5cqw); color:var(--ink); font-weight:600; margin-top:.4cqw;
   }
   .pm-count b{color:var(--maroon); font-variant-numeric:tabular-nums;}
   .pm-dot{width:2cqw; height:2cqw; min-width:7px; min-height:7px; border-radius:50%; background:var(--green); flex:none;
@@ -940,12 +963,19 @@
   .sc-track.peek .sc-slide{animation:scPeek 1.8s ease-in-out 1;}
 
   /* ---- Secondary (Highlight) ---- */
+  .sec-frame{overflow:visible; display:flex; flex-direction:column;}
+  .sec-frame .mk-card{height:auto; flex:1 0 auto;}
+  .sec-frame .sec-top{border-radius:17px 17px 0 0;}
+  .sec-num{
+    position:absolute; right:3cqw; top:2.6cqw; z-index:2; font-weight:800; font-size:max(11.5px,3.1cqw);
+    background:linear-gradient(100deg,#FBE28A,#F5C542); color:var(--maroon);
+    padding:.8cqw 2.6cqw; border-radius:999px; box-shadow:0 3px 8px -2px rgba(0,0,0,.3);
+  }
   .sec-top{
-    flex:none; position:relative; overflow:hidden; color:#fff; text-align:center;
+    flex:none; position:relative; overflow:hidden; color:#111; text-align:center;
     padding:4.6cqw 5cqw 4.4cqw;
-    background:
-      radial-gradient(80cqw 45cqw at 95% -15%, rgba(255,226,160,.28), transparent 62%),
-      linear-gradient(135deg,#7F2B3C 0%, #A3404A 52%, #C98258 120%);
+    background:#fff;
+    border-bottom:1px solid var(--line);
   }
   .sec-badge{
     display:inline-flex; align-items:center; gap:1.2cqw; font-size:10px; font-size:max(9.5px,2.7cqw);
@@ -953,14 +983,14 @@
     padding:.9cqw 2.6cqw; border-radius:999px;
   }
   .sec-code{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; letter-spacing:.5px;
-    font-size:26px; font-size:max(22px,8.6cqw); line-height:1.15; margin-top:0; overflow-wrap:anywhere;}
-  .sec-issuer{font-size:11px; font-size:max(10px,3cqw); opacity:.82; margin-top:.8cqw; line-height:1.35;
+    font-size:28px; font-size:max(24px,9cqw); line-height:1.15; margin-top:0; overflow-wrap:anywhere;}
+  .sec-issuer{font-size:12px; font-size:max(12px,3.4cqw); color:#111; opacity:1; margin-top:.8cqw; line-height:1.35;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .sec-kpis{display:grid; grid-template-columns:1fr 1fr; gap:2.4cqw; padding:3.4cqw 5cqw 0;}
   .sec-kpi{border-radius:3cqw; padding:2.2cqw 3cqw; text-align:center; background:#FBF6EC; border:1px solid var(--line);}
-  .sec-kpi .l{font-size:10.5px; font-size:max(10px,2.9cqw); color:var(--ink-soft);}
+  .sec-kpi .l{font-size:11.5px; font-size:max(11.5px,3.2cqw); color:#5E4F47;}
   .sec-kpi .v{font-family:'Kanit','Noto Sans Thai',sans-serif; font-weight:700; color:var(--brown);
-    font-size:20px; font-size:max(18px,6.4cqw); line-height:1.15;}
+    font-size:21px; font-size:max(20px,6.8cqw); line-height:1.15;}
   .sec-kpi.ytm{background:linear-gradient(150deg,#FFF1D6,#FDE2A8); border-color:#F2CF8E;}
   .sec-kpi.ytm .v{color:var(--maroon);}
   .sec-rows{padding:1.2cqw 5cqw 0; display:flex; flex-direction:column;}
@@ -992,8 +1022,16 @@
     width:min(100%,560px); max-height:94vh; max-height:94dvh; background:#fff; border-radius:20px 20px 0 0;
     display:flex; flex-direction:column; overflow:hidden; animation:sheetUp .25s ease-out;
   }
+  .pm-buy-body{padding:14px 16px 18px; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  .pm-buy-sum{font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.55;}
+  .pm-buy-sum b{color:var(--brown);}
+  .pm-buy-body .buy-expand{display:block; margin:0; padding:0; border:0;}
+  .pm-buy-body .amount-fields{grid-template-columns:1fr;} /* ตลาดแรกมีช่องจำนวนเงินช่องเดียว */
   @keyframes sheetUp{from{transform:translateY(40px); opacity:0;}to{transform:none; opacity:1;}}
   @media (min-width:640px){ .pm-modal{align-items:center;} .pm-sheet{border-radius:20px; max-height:90vh;} }
+  /* ฟอร์ม "สนใจลงทุน" ตลาดแรก: แสดงกลางหน้าจอ (ไม่ชิดขอบล่าง) */
+  #pmBuyModal{align-items:center; padding:16px;}
+  #pmBuyModal .pm-sheet{border-radius:20px; max-height:90vh; max-height:90dvh;}
   .pm-sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line);}
   .pm-sheet-title{font-weight:700; color:var(--brown); font-size:14.5px; line-height:1.35;}
   .pm-sheet-title small{display:block; font-weight:500; color:var(--ink-soft); font-size:12px;}
@@ -1012,6 +1050,93 @@
     .pm-dot,.sk,.card.sc-pulse,.pm-sheet{animation:none;}
     .sc-track{scroll-behavior:auto;}
   }
+
+  /* ---------- Demo Auth (Log in) ---------- */
+  .quick-menu .auth-btn{
+    margin-left:auto;
+    display:flex; align-items:center; gap:6px;
+    background:var(--brown); color:#fff; border:1px solid var(--brown);
+    padding:7px 14px;
+  }
+  .quick-menu .auth-btn:hover{background:#3a2c27; border-color:#3a2c27;}
+  .auth-btn svg{stroke:#fff; flex:none;}
+  .quick-menu .auth-btn.on{background:var(--green); border-color:var(--green);}
+  .quick-menu .auth-btn.on:hover{background:#3f7430; border-color:#3f7430;}
+  /* Log in แล้ว: ไม่ต้องเลือกประเภทลูกค้า */
+  body.is-auth .buy-expand .type-select{display:none;}
+  body.is-auth .buy-expand .login-msg{display:block;}
+  .auth-btn:focus-visible{outline:2px solid var(--amber2); outline-offset:2px;}
+  .auth-overlay{
+    position:fixed; inset:0; z-index:120;
+    background:rgba(40,28,22,0.55);
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .auth-overlay.open{display:flex;}
+  .auth-card{
+    width:100%; max-width:360px; background:#fff; border-radius:18px;
+    padding:22px 18px 18px; position:relative;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,0.5);
+  }
+  .auth-card h2{margin:0 0 4px; font-size:18px; color:var(--brown);}
+  .auth-card p.sub{margin:0 0 14px; font-size:12.5px; color:var(--ink-soft);}
+  .auth-close{
+    position:absolute; top:10px; right:10px; width:30px; height:30px;
+    border:0; border-radius:50%; background:transparent; color:var(--ink-soft); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .auth-close:hover{background:rgba(0,0,0,0.07);}
+  .auth-input{
+    width:100%; font-family:inherit; font-size:14px; color:var(--ink);
+    border:1px solid var(--line); border-radius:9px; padding:11px 12px; margin-bottom:10px; background:#fff;
+  }
+  .auth-input:focus-visible{outline:2px solid var(--amber2); outline-offset:1px;}
+  .auth-error{display:none; color:var(--red); font-size:12px; font-weight:600; margin:-2px 2px 10px;}
+  .auth-error.show{display:block;}
+  .auth-submit{
+    width:100%; border:0; border-radius:10px; padding:12px; cursor:pointer;
+    font-family:inherit; font-size:14px; font-weight:700; color:#fff;
+    background:linear-gradient(100deg,#E8862A,#D9691F);
+  }
+  .auth-submit:active{transform:scale(0.98);}
+  .auth-demo-hint{
+    margin-top:12px; padding:9px 11px; border-radius:9px; background:#FBF6EC; border:1px dashed var(--line);
+    font-size:12px; color:var(--ink-soft); line-height:1.6;
+  }
+  .auth-demo-hint b{color:var(--brown);}
+
+  /* ---------- Locked (blurred) bond list ---------- */
+  .locked-group{position:relative; margin-top:0;}
+  .locked-cards{
+    display:flex; flex-direction:column; gap:12px;
+    filter:blur(6px); -webkit-filter:blur(6px);
+    opacity:0.85; pointer-events:none; user-select:none; -webkit-user-select:none;
+    max-height:520px; overflow:hidden;
+  }
+  .locked-overlay{
+    position:absolute; inset:0;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:24px 8px 0;
+    background:linear-gradient(to bottom, rgba(255,255,255,0.15), rgba(255,255,255,0.75));
+  }
+  .locked-cta{
+    position:sticky; top:30vh;
+    width:100%; max-width:320px; text-align:center;
+    background:#fff; border:1px solid var(--line); border-radius:16px;
+    padding:18px 16px 16px;
+    box-shadow:0 18px 40px -16px rgba(74,58,52,0.55);
+  }
+  .locked-cta .lock-ic{
+    width:40px; height:40px; margin:0 auto 8px; border-radius:50%;
+    background:#F7E8D2; display:flex; align-items:center; justify-content:center;
+  }
+  .locked-cta .lock-ic svg{stroke:var(--maroon);}
+  .locked-cta .lock-title{font-size:14.5px; font-weight:700; color:var(--brown); margin-bottom:4px;}
+  .locked-cta .lock-sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.5;}
+  .locked-cta .lock-btn{
+    border:0; border-radius:10px; padding:10px 22px; cursor:pointer;
+    font-family:inherit; font-size:14px; font-weight:700; color:#fff;
+    background:linear-gradient(100deg,#E8862A,#D9691F);
+  }
 </style>
 </head>
 <body>
@@ -1026,6 +1151,18 @@
     <div class="coin c3"></div>
     <div class="title-block">
       <h1 class="title-main">BOND SCREENER</h1>
+    </div>
+  </div>
+
+  <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <button type="button" class="auth-close" id="authClose" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <h2 id="authTitle">เข้าสู่ระบบ</h2>
+      <p class="sub">Log in เพื่อดูรายการหุ้นกู้ตลาดรองทั้งหมด</p>
+      <input type="text" class="auth-input" id="authUser" placeholder="ชื่อผู้ใช้งาน (Username)" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <input type="password" class="auth-input" id="authPass" placeholder="รหัสผ่าน (Password)" autocomplete="current-password">
+      <div class="auth-error" id="authError">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</div>
+      <button type="button" class="auth-submit" id="authSubmit">Log in</button>
     </div>
   </div>
 
@@ -1045,6 +1182,10 @@
     <span class="quick-menu-label">Quick menu</span>
     <button type="button" id="qmSearch">ค้นหาหุ้นกู้</button>
     <button type="button" id="qmHighlight">Highlight</button>
+    <button class="auth-btn"  id="authBtn" type="button" aria-label="Log in">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      <span id="authBtnText">Log in</span>
+    </button>
   </div>
 
   <section class="showcase" aria-label="หุ้นกู้แนะนำ">
@@ -1103,7 +1244,19 @@
     </div>
   </div>
 
+  <!-- Modal: ฟอร์มสนใจลงทุน ตลาดแรก (ใช้ฟอร์มเดียวกับตลาดรอง) -->
+  <div class="pm-modal" id="pmBuyModal" role="dialog" aria-modal="true" aria-labelledby="pmBuyTitle">
+    <div class="pm-sheet">
+      <div class="pm-sheet-head">
+        <div class="pm-sheet-title" id="pmBuyTitle"></div>
+        <button type="button" class="pm-close" id="pmBuyClose" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <div class="pm-buy-body" id="pmBuyBody"></div>
+    </div>
+  </div>
+
   <div class="panel" id="filterAnchor">
+    <div class="sc-kicker">SCREENER</div>
     <h2 class="panel-heading">ค้นหาหุ้นกู้</h2>
     <div class="panel-top">
       <div class="flag">เสนอขาย (หุ้นกู้ตลาดรอง)</div>
@@ -1115,7 +1268,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="#7A6B62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       </span>
       <input type="text" id="fSearch" placeholder="ค้นหารหัสหุ้นกู้ หรือชื่อผู้ออก">
-      <button type="button" class="search-clear" id="fSearchClear" aria-label="ล้างคำค้นหา" title="ล้าง">
+      <button type="button" class="search-clear" id="searchClear" aria-label="ล้างคำค้นหา" title="ล้าง">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
       </button>
     </div>
@@ -1252,13 +1405,13 @@
         <div class="warn-title" id="warnTitle">คำเตือน</div>
       </div>
       <div class="warn-body">
-        <p class="warn-lead">ราคาที่แสดงเป็นเพียง Indicative Quotation (ราคาชี้นำ) เท่านั้น ซึ่งราคาดังกล่าวอาจมีการเปลี่ยนแปลงโดยขึ้นอยู่กับความผันผวนของราคาตลาด (Market Fluctuation), วันที่ทำรายการซื้อขาย (Trade) และวันที่ชำระราคา (Settlement)</p>
+        <p class="warn-lead" id="warnInd">ราคาที่แสดงเป็นเพียง Indicative Quotation (ราคาชี้นำ) เท่านั้น ซึ่งราคาดังกล่าวอาจมีการเปลี่ยนแปลงโดยขึ้นอยู่กับความผันผวนของราคาตลาด (Market Fluctuation), วันที่ทำรายการซื้อขาย (Trade) และวันที่ชำระราคา (Settlement)</p>
         <ul class="warn-list">
           <li>การลงทุนมีความเสี่ยง ผู้ลงทุนโปรดศึกษาลักษณะของหุ้นกู้ เงื่อนไขผลตอบแทนและความเสี่ยงจากหนังสือชี้ชวนก่อนการตัดสินใจลงทุน</li>
           <li>ผลตอบแทนที่เสนอขายดังระบุข้างต้น เป็นอัตราผลตอบแทนอ้างอิง สำหรับใช้เป็นข้อมูลในการตัดสินใจของนักลงทุนเท่านั้น</li>
           <li>กรณีเสนอขายนักลงทุนรายใหญ่ (HNW) จะต้องเป็นไปตามคุณสมบัติที่ ก.ล.ต. กำหนด</li>
           <li>ข้อมูลข้างต้นบริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงโดยมิได้ต้องแจ้งให้ทราบล่วงหน้า</li>
-          <li>YTM = Yield To Maturity หรืออัตราผลตอบแทนที่ผู้ลงทุนจะได้รับในกรณีที่ผู้ลงทุนถือหุ้นกู้ตัวนั้น จนครบกำหนดอายุตราสาร</li>
+          <li id="warnYtm">YTM = Yield To Maturity หรืออัตราผลตอบแทนที่ผู้ลงทุนจะได้รับในกรณีที่ผู้ลงทุนถือหุ้นกู้ตัวนั้น จนครบกำหนดอายุตราสาร</li>
         </ul>
       </div>
       <div class="warn-foot">
@@ -1296,8 +1449,142 @@ if (SUPABASE_CONFIGURED) {
 const SEND_INTEREST_FUNCTION_URL = SUPABASE_CONFIGURED
   ? `${SUPABASE_URL}/functions/v1/send-bond-interest`
   : "";
+// ---------- Issuer logos (ตาราง issuers ใน Supabase + Brandfetch Logo API + โลโก้สำรองใน Supabase Storage) ----------
+// "1id…" คือ Client ID ของ Brandfetch (public key ที่ออกแบบให้ใส่ในหน้าเว็บได้)
+// แนะนำ: Brandfetch Dashboard > Allowed domains > ล็อกให้ใช้ได้เฉพาะโดเมนเว็บของคุณ
+const BRANDFETCH_CLIENT_ID = "1idLAdw49TU1gIg27Ja";
+const ISSUERS_TABLE = "issuers";
+// แสดงโลโก้เฉพาะสถานะเหล่านี้ (review / none = ไม่แสดงอะไร)
+const IL_SHOW = ['verified', 'draft'];
+const IL_CACHE_KEY = 'issuersCache_v1';
+let ISSUERS = [];
+let _ilByName = new Map();
+let _ilByPrefix = new Map();
+let _ilByKey = new Map();
+let _ilBySym = new Map();
+function ilEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// ทำชื่อให้เทียบกันได้: ตัด "บริษัท / จำกัด / (มหาชน)" ช่องว่าง จุด ขีด วงเล็บ
+function ilNorm(n){ return String(n || '').toLowerCase().replace(/บริษัท|จำกัด|มหาชน|[\s.\-_,()]/g, ''); }
+function ilPrefix(code){ const m = String(code || '').toUpperCase().match(/^[A-Z&]+/); return m ? m[0] : ''; }
+function ilBuildIndex(rows){
+  ISSUERS = Array.isArray(rows) ? rows : [];
+  _ilByName = new Map(); _ilByPrefix = new Map(); _ilByKey = new Map(); _ilBySym = new Map();
+  ISSUERS.forEach(r => {
+    [r.code_prefix, r.ticker, r.issuer_key].forEach(v => { const k = String(v || '').trim().toUpperCase(); if(k && !_ilBySym.has(k)) _ilBySym.set(k, r); });
+    _ilByKey.set(String(r.issuer_key), r);
+    const names = [r.name_th].concat(String(r.name_aliases || '').split('|'));
+    names.forEach(n => { const k = ilNorm(n); if(k) _ilByName.set(k, r); });
+    const pre = String(r.code_prefix || '').toUpperCase();
+    if(pre) _ilByPrefix.set(pre, r);
+  });
+}
+function ilFind(b){
+  if(!b) return null;
+  return (b.issuerKey && _ilByKey.get(String(b.issuerKey))) || (b.symbol && _ilBySym.get(String(b.symbol).trim().toUpperCase())) || _ilByName.get(ilNorm(b.issuer)) || _ilByPrefix.get(ilPrefix(b.code)) || null;
+}
+// ลำดับลองโหลดภาพ (ถ้าโหลดไม่ขึ้น จะลองลิงก์ถัดไปอัตโนมัติ — ดู error handler ด้านล่าง)
+//  logo_source = 'auto' (ค่าเริ่มต้น): Brandfetch (ไอคอน -> โลโก้ปกติ) -> โลโก้ที่อัปโหลดเอง (own_logo_url) -> logo_url เดิม -> ซ่อน
+//  logo_source = 'own'  (Brandfetch โลโก้ผิด): โลโก้ที่อัปโหลดเอง -> logo_url เดิม -> ซ่อน (ไม่เรียก Brandfetch)
+function ilOwnUrl(r){ return String((r && r.own_logo_url) || '').trim(); }
+function ilUrls(r, px){
+  const own = [];
+  const ou = ilOwnUrl(r);
+  if(ou) own.push(ou);
+  // logo_url (แบบเดิม) ต้องเป็นลิงก์ไฟล์รูปจริง ถ้าใส่แค่ชื่อเว็บ เช่น www.gpscgroup.com จะถือเป็นโดเมนแทน
+  let lu = String(r.logo_url || '').trim();
+  let domFromLogo = '';
+  if(lu){
+    const bare = lu.replace(/^https?:\/\//i, '');
+    if(bare.indexOf('/') < 0) domFromLogo = bare;
+    else own.push(/^https?:\/\//i.test(lu) ? lu : 'https://' + bare);
+  }
+  // บังคับใช้โลโก้ของเราแทน Brandfetch (เฉพาะเมื่อมีไฟล์ให้ใช้จริง)
+  if(r.logo_source === 'own' && own.length) return own;
+  // Brandfetch ใช้โดเมนหลักของแบรนด์ ไม่ต้องมี www. (ตัด https://, www. และ path ให้อัตโนมัติ)
+  const bf = [];
+  const dom = String(r.domain || domFromLogo || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  if(dom){
+    const base = 'https://cdn.brandfetch.io/domain/' + encodeURIComponent(dom) + '/w/' + px + '/h/' + px;
+    bf.push(base + '/type/icon/fallback/404?c=' + BRANDFETCH_CLIENT_ID);
+    bf.push(base + '/fallback/404?c=' + BRANDFETCH_CLIENT_ID);
+  }
+  return bf.concat(own);
+}
+function ilInner(b, px){
+  const r = ilFind(b);
+  // มีโลโก้ที่อัปโหลดเองแล้ว = แสดงเสมอ แม้ logo_status จะเป็น none/review
+  if(!r || (!ilOwnUrl(r) && IL_SHOW.indexOf(r.logo_status) < 0)) return '';
+  const urls = ilUrls(r, px);
+  if(!urls.length) return '';
+  return '<img class="il-img" data-ik="' + ilEsc(r.issuer_key) + '" data-i="0" data-px="' + px + '" alt="" loading="lazy" decoding="async" referrerpolicy="origin" src="' + ilEsc(urls[0]) + '">';
+}
+// size: 'sm' (การ์ดรายการ) | 'lg' (การ์ด Highlight / ตลาดแรก)
+// b.issuerKey (ถ้ามี) ใช้จับคู่กับตาราง issuers ก่อนชื่อ/prefix
+function issuerLogoHTML(b, size){
+  const px = size === 'lg' ? 128 : 96;
+  return '<span class="il il-' + (size === 'lg' ? 'lg' : 'sm') + '" data-nm="' + ilEsc(b.issuer || '') + '" data-code="' + ilEsc(b.code || '') + '" data-key="' + ilEsc(b.issuerKey || '') + '" data-sym="' + ilEsc(b.symbol || '') + '" data-px="' + px + '" aria-hidden="true">' + ilInner(b, px) + '</span>';
+}
+// เติม/ซ่อนโลโก้ในการ์ดที่วาดไปแล้ว (หลังโหลดตาราง issuers เสร็จ)
+function ilRefreshAll(){
+  document.querySelectorAll('.il[data-code]').forEach(el => {
+    el.innerHTML = ilInner({ issuer: el.dataset.nm, code: el.dataset.code, issuerKey: el.dataset.key, symbol: el.dataset.sym }, +el.dataset.px || 96);
+  });
+}
+// โหลดภาพไม่ขึ้น -> ลองลิงก์ถัดไป -> ถ้าหมดแล้วซ่อนโลโก้ (ไม่แสดงอะไรแทน)
+document.addEventListener('error', function(e){
+  const img = e.target;
+  if(!img || img.tagName !== 'IMG' || !img.classList.contains('il-img')) return;
+  const wrap = img.closest('.il'); if(!wrap) return;
+  const r = ISSUERS.find(x => x.issuer_key === img.dataset.ik);
+  const next = (+img.dataset.i || 0) + 1;
+  const urls = r ? ilUrls(r, +img.dataset.px || 96) : [];
+  if(urls[next]){ img.dataset.i = String(next); img.src = urls[next]; }
+  else { wrap.innerHTML = ''; }
+}, true);
+async function loadIssuers(){
+  if(!SUPABASE_CONFIGURED || !sb) return;
+  try{
+    const { data, error } = await sb.from(ISSUERS_TABLE).select('*');
+    if(error) throw error;
+    ilBuildIndex(data || []);
+    try{ localStorage.setItem(IL_CACHE_KEY, JSON.stringify(data || [])); }catch(e){}
+    ilRefreshAll();
+  }catch(e){ console.warn('โหลดตาราง issuers ไม่สำเร็จ (ยังไม่ได้สร้างตาราง?)', e); }
+}
+// แสดงผลทันทีจากแคชของครั้งก่อน แล้วค่อยอัปเดตจากเซิร์ฟเวอร์
+try{ ilBuildIndex(JSON.parse(localStorage.getItem(IL_CACHE_KEY) || '[]')); }catch(e){}
+loadIssuers();
+if(SUPABASE_CONFIGURED && sb){
+  sb.channel('issuers-changes-screener')
+    .on('postgres_changes', { event: '*', schema: 'public', table: ISSUERS_TABLE }, loadIssuers)
+    .subscribe();
+}
+
 const BONDS_TABLE = "bonds";
 let BONDS = [];
+
+// ---------- Demo auth (บัญชีเดียว ไม่มีระบบสมัครสมาชิก) ----------
+const DEMO_ACCOUNT = { username: 'demo', password: 'demo1234' };
+const AUTH_KEY = 'bondDemoAuth';
+const FREE_FILTER_LIMIT = 3;   // ยังไม่ Log in + ใช้ตัวกรอง → เห็นแค่ 3 ตัวแรก
+const LOCKED_PREVIEW_MAX = 4;  // จำนวนการ์ดเบลอสูงสุดที่แสดงเป็นพื้นหลัง
+let loggedIn = false;
+try{ loggedIn = localStorage.getItem(AUTH_KEY) === '1'; }catch(e){}
+function isLoggedIn(){ return loggedIn; }
+function setLoggedIn(v){
+  loggedIn = !!v;
+  try{ if(loggedIn) localStorage.setItem(AUTH_KEY,'1'); else localStorage.removeItem(AUTH_KEY); }catch(e){}
+  updateAuthUI();
+}
+function updateAuthUI(){
+  const btn = document.getElementById('authBtn');
+  const txt = document.getElementById('authBtnText');
+  if(!btn || !txt) return;
+  btn.classList.toggle('on', loggedIn);
+  document.body.classList.toggle('is-auth', loggedIn);
+  txt.textContent = loggedIn ? 'ออกจากระบบ' : 'Log in';
+  btn.setAttribute('aria-label', loggedIn ? 'ออกจากระบบ' : 'Log in');
+}
 let _bondUidSeq = 0; // guarantees every card gets a unique DOM id, even when two bonds share the same "code" (same-name bonds)
 
 const cardsEl = document.getElementById('cards');
@@ -1946,7 +2233,7 @@ function featureTag(f){
   return '';
 }
 
-function render(){
+function render(opts){
   pruneSortPrefs();
   const inv = els.fInvestor.value;
   const ratArr = multiState.fRating;
@@ -2043,7 +2330,50 @@ function render(){
     return;
   }
 
-  cardsEl.innerHTML = filtered.map(b=> bondCardHTML(b, b._uid)).join('');
+  // ---- ยังไม่ Log in: จำกัดรายการที่เห็นชัด ส่วนที่เหลือครอบเบลอ ----
+  //  • ไม่ใช้ตัวกรอง → เห็นเฉพาะหุ้นกู้ Daily Highlight
+  //  • ใช้ตัวกรอง/ค้นหา → เห็นแค่ 3 ตัวแรกของผลลัพธ์
+  let visible = filtered, locked = [];
+  if(!isLoggedIn()){
+    if(filtersActive){
+      visible = filtered.slice(0, FREE_FILTER_LIMIT);
+      locked = filtered.slice(FREE_FILTER_LIMIT);
+    } else {
+      visible = filtered.filter(b=> b.highlight);
+      locked = filtered.filter(b=> !b.highlight);
+    }
+  }
+
+  // Log in จากฟอร์มในการ์ด: ไม่สร้างการ์ดใหม่ทั้งหมด (จะทำให้ฟอร์มที่เปิดอยู่ปิดไป)
+  // แต่ถอดส่วนที่เบลอออกแล้วต่อรายการที่เหลือท้ายรายการเดิมแทน
+  if(opts && opts.keepCards === true && isLoggedIn()){
+    const shown = cardsEl.querySelectorAll(':scope > .card').length;
+    const group = cardsEl.querySelector(':scope > .locked-group');
+    if(shown > 0 && shown <= filtered.length){
+      if(group) group.remove();
+      cardsEl.insertAdjacentHTML('beforeend', filtered.slice(shown).map(b=> bondCardHTML(b, b._uid)).join(''));
+      return;
+    }
+  }
+
+  let html = visible.map(b=> bondCardHTML(b, b._uid)).join('');
+  if(locked.length){
+    const preview = locked.slice(0, LOCKED_PREVIEW_MAX)
+      .map(b=> bondCardHTML(b, 'lk_' + b._uid, { locked:true })).join('');
+    html += `
+      <div class="locked-group">
+        <div class="locked-cards" aria-hidden="true" inert>${preview}</div>
+        <div class="locked-overlay">
+          <div class="locked-cta">
+            <div class="lock-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+            <div class="lock-title">อีก ${locked.length} รายการ</div>
+            <div class="lock-sub">Log in เพื่อแสดงรายการหุ้นกู้ทั้งหมด</div>
+            <button type="button" class="lock-btn" data-open-login="1">Log in</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  cardsEl.innerHTML = html;
 }
 
 // Renders one full bond card. instanceCode uniquifies every DOM id/data-code
@@ -2056,12 +2386,13 @@ function render(){
 // drawer renders cards with showActions:false since it shows one shared
 // "สนใจซื้อ" button for the whole drawer instead (see renderCartPanel()).
 function bondCardHTML(b, instanceCode, opts){
-  const showActions = !opts || opts.showActions !== false;
+  const isLocked = !!(opts && opts.locked);
+  const showActions = !isLocked && (!opts || opts.showActions !== false);
   return `
-    <div class="card${showActions ? '' : ' card-in-cart'}">
+    <div class="card${(showActions || isLocked) ? '' : ' card-in-cart'}">
       <div class="card-head">
         <div>
-          <div class="bond-name">${isNewBond(b) ? '<span class="new-badge">NEW</span>' : ''}${b.highlight ? '<span class="star">★</span>' : ''}${b.code}</div>
+          <div class="bond-name">${isNewBond(b) ? '<span class="new-badge">NEW</span>' : ''}<div class="bn-row">${b.highlight ? '<span class="star">★</span>' : ''}${issuerLogoHTML(b,'sm')}<span>${b.code}</span></div></div>
           <div class="bond-issuer">${b.bondName || b.issuer}</div>
           ${b.rights ? `<div class="bond-rights">${b.rights}</div>` : ''}
           ${featureTag(b.feature)}
@@ -2118,12 +2449,7 @@ function bondCardHTML(b, instanceCode, opts){
           <button type="button" class="type-btn" data-type="new" data-code="${instanceCode}">ลูกค้าใหม่</button>
         </div>
 
-        <div class="login-box" id="login-${instanceCode}">
-          <input type="text" class="buy-input" placeholder="ชื่อผู้ใช้งาน (Username)">
-          <input type="password" class="buy-input" placeholder="รหัสผ่าน (Password)">
-          <button type="button" class="login-btn" data-code="${instanceCode}">Log in</button>
-        </div>
-        <div class="login-msg" id="loginMsg-${instanceCode}">คุณทดสอบ ลองส่งดู</div>
+        <div class="login-msg" id="loginMsg-${instanceCode}">เข้าสู่ระบบในฐานะลูกค้า บล. กรุงศรี แล้ว</div>
 
         <div class="email-box" id="email-${instanceCode}">
           <div class="email-notice" id="emailNotice-${instanceCode}">กรุณากรอกอีเมลให้ถูกต้อง</div>
@@ -2146,13 +2472,13 @@ function bondCardHTML(b, instanceCode, opts){
 
         <div class="min-notice" id="formNotice-${instanceCode}"></div>
         <button type="button" class="submit-btn" data-code="${instanceCode}">ส่ง</button>
-
         ${privacyNoticeHTML(instanceCode)}
+
 
         <div class="thank-you-msg" id="thankyou-${instanceCode}">ขอบคุณที่สนใจลงทุน เราได้รับความต้องการจากท่านแล้ว จะรีบติดต่อท่านกลับโดยเร็วที่สุด</div>
       </div>
       ` : ''}
-      ${!showActions ? `
+      ${(!showActions && !isLocked) ? `
       <button type="button" class="cart-remove-btn" data-id="${b._id}" aria-label="นำออกจากตะกร้า">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
@@ -2255,8 +2581,10 @@ function scrollButtonsIntoView(row){
 const warnOverlayEl = document.getElementById('warnOverlay');
 const warnAckBtnEl = document.getElementById('warnAckBtn');
 let warnPendingAction = null;
-function showBondWarning(onAcknowledge){
+function showBondWarning(onAcknowledge, isPrimary){
   warnPendingAction = onAcknowledge;
+  // การ์ดหุ้นกู้ตลาดแรก: ซ่อนข้อความ Indicative Quotation และคำอธิบาย YTM (ตลาดรองยังแสดงตามเดิม)
+  ['warnInd','warnYtm'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = isPrimary ? 'none' : ''; });
   warnOverlayEl.classList.add('open');
   document.documentElement.style.overflow = 'hidden'; // กันหน้าจอด้านหลังเลื่อนขณะแสดง popup
   const body = warnOverlayEl.querySelector('.warn-body');
@@ -2424,20 +2752,6 @@ document.addEventListener('click', (e)=>{
     return;
   }
 
-  // ปุ่ม Log in: กล่อง Log in หายไป แล้วแสดงข้อความแทน
-  const loginBtn = e.target.closest('.login-btn');
-  if(loginBtn){
-    const code = loginBtn.dataset.code;
-    const loginBoxEl = document.getElementById(`login-${code}`);
-    const loginMsgEl = document.getElementById(`loginMsg-${code}`);
-    if(loginBoxEl){ loginBoxEl.classList.remove('show'); loginBoxEl.dataset.done = '1'; }
-    if(loginMsgEl){
-      loginMsgEl.classList.add('show');
-      requestAnimationFrame(()=> ensureVisible(loginMsgEl));
-    }
-    return;
-  }
-
   // Choose customer type: existing (login) vs new (email)
   const typeBtn = e.target.closest('.type-btn');
   if(typeBtn){
@@ -2447,22 +2761,22 @@ document.addEventListener('click', (e)=>{
     parent.querySelectorAll('.type-btn').forEach(b=> b.classList.toggle('active', b===typeBtn));
     const formNotice = document.getElementById(`formNotice-${code}`);
     if(formNotice) formNotice.classList.remove('show');
-    const loginBox = document.getElementById(`login-${code}`);
     const emailBox = document.getElementById(`email-${code}`);
     const loginMsg = document.getElementById(`loginMsg-${code}`);
     if(type === 'existing'){
       emailBox.classList.remove('show');
-      if(loginBox.dataset.done === '1'){
-        // Log in ไปแล้ว → แสดงข้อความเดิม ไม่แสดงกล่อง Log in ซ้ำ
-        if(loginMsg) loginMsg.classList.add('show');
-        requestAnimationFrame(()=> ensureVisible(loginMsg));
+      const showDone = ()=>{
+        if(loginMsg){ loginMsg.classList.add('show'); requestAnimationFrame(()=> ensureVisible(loginMsg)); }
+      };
+      if(isLoggedIn()){
+        showDone();
       } else {
-        loginBox.classList.add('show');
-        requestAnimationFrame(()=> ensureVisible(loginBox));
+        // ใช้ระบบ Log in เดียวกับปุ่มด้านบน: สำเร็จ → แสดงข้อความ / ปิดโดยไม่ Log in → ยกเลิกการเลือก
+        if(loginMsg) loginMsg.classList.remove('show');
+        window.openAuthModal(showDone, ()=> typeBtn.classList.remove('active'));
       }
     } else {
       emailBox.classList.add('show');
-      loginBox.classList.remove('show');
       if(loginMsg) loginMsg.classList.remove('show');
       requestAnimationFrame(()=> ensureVisible(emailBox));
     }
@@ -2475,12 +2789,37 @@ document.addEventListener('click', (e)=>{
   const submitBtn = e.target.closest('.submit-btn');
   if(submitBtn){
     const code = submitBtn.dataset.code;
+    // ฟอร์มสนใจลงทุนตลาดแรก (pm_) ใช้ขั้นตอนเดิมของ index: ตรวจแล้วส่งตรง ไม่มีประเภทลูกค้า/ความยินยอม
+    if(code.indexOf('pm_') === 0){
+      const pmPanel = document.getElementById(`expand-${code}`);
+      const pmNotice = document.getElementById(`formNotice-${code}`);
+      const pmMoney = document.getElementById(`money-${code}`);
+      const pmUnit = document.getElementById(`unit-${code}`);
+      const pmHas = (pmMoney && pmMoney.value.trim() !== '') || (pmUnit && pmUnit.value.trim() !== '');
+      [pmMoney, pmUnit].forEach(f=>{ if(f) f.classList.toggle('input-error', !pmHas); });
+      const pmComment = document.getElementById(`comment-${code}`);
+      if(pmComment) pmComment.classList.toggle('input-error', pmComment.value.trim() === '');
+      if(!pmHas){
+        if(pmNotice){ pmNotice.textContent = 'กรุณากรอกจำนวนเงินหรือจำนวนหน่วย'; pmNotice.classList.add('show'); }
+        requestAnimationFrame(()=> ensureVisible(pmPanel.querySelector('.amount-fields')));
+        return;
+      }
+      if(!pmComment || pmComment.value.trim() === ''){
+        if(pmNotice){ pmNotice.textContent = 'กรุณากรอกข้อมูลติดต่อกลับก่อนกดส่ง'; pmNotice.classList.add('show'); }
+        requestAnimationFrame(()=> ensureVisible(pmComment));
+        return;
+      }
+      if(pmNotice) pmNotice.classList.remove('show');
+      sendInterest(code, submitBtn);
+      return;
+    }
+
     const panel = document.getElementById(`expand-${code}`);
     const formNotice = document.getElementById(`formNotice-${code}`);
 
     // ต้องเลือกประเภทลูกค้าก่อน ("ลูกค้า บล. กรุงศรี" หรือ "ลูกค้าใหม่") ปุ่ม "ส่ง" กดไม่ผ่านถ้ายังไม่เลือก
     const typeChosen = panel && panel.querySelector('.type-btn.active');
-    if(!typeChosen){
+    if(!typeChosen && !isLoggedIn()){
       if(formNotice){
         formNotice.textContent = 'กรุณาเลือกประเภทลูกค้าก่อนส่งคำขอ';
         formNotice.classList.add('show');
@@ -2650,14 +2989,108 @@ document.addEventListener('click', (e)=>{
   }
 });
 
+// Package this bond's (or the whole cart's) request and send it via the
+// send-bond-interest backend; falls back to mailto: if that fails.
+function sendInterest(code, finalSubmitBtn){
+    if(finalSubmitBtn.disabled) return;
+    let entries, comment;
+
+    if(code === 'checkoutGlobal'){
+      const items = BONDS.filter(b=> cartIds.includes(b._id));
+      comment = (document.getElementById('comment-checkoutGlobal') || {}).value || '';
+      entries = items.map(b=>{
+        const c = `${b._uid}_checkout`;
+        return {
+          bond: b,
+          money: (document.getElementById(`money-${c}`) || {}).value || '',
+          unit: (document.getElementById(`unit-${c}`) || {}).value || '',
+        };
+      });
+    } else if(code.indexOf('pm_') === 0){
+      // ฟอร์มหุ้นกู้ตลาดแรก (ไม่อยู่ใน BONDS)
+      const p = pmFindByCode(code);
+      comment = (document.getElementById(`comment-${code}`) || {}).value || '';
+      entries = p ? [{
+        primary: p,
+        money: (document.getElementById(`money-${code}`) || {}).value || '',
+        unit: '',
+      }] : [];
+    } else {
+      const bond = BONDS.find(b=> b._uid === code.replace(/_cart$/, ''));
+      comment = (document.getElementById(`comment-${code}`) || {}).value || '';
+      entries = bond ? [{
+        bond,
+        money: (document.getElementById(`money-${code}`) || {}).value || '',
+        unit: (document.getElementById(`unit-${code}`) || {}).value || '',
+      }] : [];
+    }
+
+    finalSubmitBtn.disabled = true;
+    const originalLabel = finalSubmitBtn.textContent;
+    finalSubmitBtn.textContent = 'กำลังส่ง...';
+
+    let backendFailed = false;
+    sendInterestEmail(entries, comment)
+      .catch(err2=>{
+        // Backend not deployed yet / network error: fall back to mailto so
+        // the request still reaches someone, just via the visitor's own inbox.
+        console.error('send-bond-interest failed, falling back to mailto:', err2);
+        backendFailed = true;
+        openMailtoFallback(entries, comment);
+      })
+      .finally(()=>{
+        finalSubmitBtn.disabled = false;
+        finalSubmitBtn.textContent = originalLabel;
+        const thankYouExtra = backendFailed
+          ? '<br><br><b>หมายเหตุ:</b> ระบบส่งอีเมลอัตโนมัติขัดข้องชั่วคราว เราได้เปิดโปรแกรมอีเมลของท่านขึ้นมาแทน กรุณากดส่งอีเมลนั้นอีกครั้งเพื่อยืนยันคำขอ'
+          : '';
+        if(code === 'checkoutGlobal'){
+          const thankYou = document.getElementById('checkoutThankYou');
+          const list = document.querySelector('#cartListWrap .checkout-list');
+          const cBox = document.getElementById('comment-checkoutGlobal');
+          if(list) list.style.display = 'none';
+          if(cBox) cBox.style.display = 'none';
+          finalSubmitBtn.style.display = 'none';
+          if(thankYou){
+            thankYou.innerHTML = 'ขอบคุณที่สนใจลงทุน เราได้รับความต้องการจากท่านแล้ว จะรีบติดต่อท่านกลับโดยเร็วที่สุด' + thankYouExtra;
+            thankYou.classList.add('show');
+            requestAnimationFrame(()=> ensureVisible(thankYou));
+          }
+          // ส่งคำสั่งซื้อจากตะกร้าสำเร็จแล้ว — ล้างหุ้นกู้ที่เพิ่งส่งออกจากตะกร้า
+          // ทั้งหมด (ทั้งค่าที่เก็บใน localStorage และปุ่ม/badge ที่แสดงผลอยู่)
+          entries.forEach(({bond})=>{
+            removeFromCart(bond._id);
+            document.querySelectorAll(`.cart-toggle-btn[data-id="${CSS.escape(bond._id)}"]`).forEach(btn=>{
+              btn.classList.remove('in-cart');
+            });
+          });
+          updateCartFabBadge();
+        } else {
+          const thankYou = document.getElementById(`thankyou-${code}`);
+          const panel = document.getElementById(`expand-${code}`);
+          if(panel) panel.querySelectorAll('.amount-fields, .comment-box, .submit-btn').forEach(el=>{ el.style.display = 'none'; });
+          if(thankYou){
+            thankYou.innerHTML = 'ขอบคุณที่สนใจลงทุน เราได้รับความต้องการจากท่านแล้ว จะรีบติดต่อท่านกลับโดยเร็วที่สุด' + thankYouExtra;
+            thankYou.classList.add('show');
+            requestAnimationFrame(()=> ensureVisible(thankYou));
+          }
+        }
+      });
+}
+
 // Build the plain-text summary (bond details + amount + comment) shared by
 // both the backend call and the mailto fallback.
 function buildInterestSummary(entries, comment){
-  const lines = entries.map(({bond:b, money, unit})=>
-    `รหัสหุ้นกู้: ${b.code}\nผู้ออก: ${b.issuer}\nYTM: ${b.ytm.toFixed(2)}%\nอายุคงเหลือ: ${b.life} ปี\nจำนวนเงิน: ${money || '-'}\nจำนวนหน่วย: ${unit || '-'}`
+  const lines = entries.map(({bond:b, primary:p, money, unit})=>
+    p
+    ? `[หุ้นกู้ตลาดแรก]\nผู้ออก: ${p.issuer}\nอัตราดอกเบี้ย: ${p.coupon || '-'}%\nอายุ: ${p.tenor || '-'}\nจองขั้นต่ำ: ${p.minAmount || '-'} บาท\nจำนวนเงิน: ${money || '-'}`
+    : `รหัสหุ้นกู้: ${b.code}\nผู้ออก: ${b.issuer}\nYTM: ${b.ytm.toFixed(2)}%\nอายุคงเหลือ: ${b.life} ปี\nจำนวนเงิน: ${money || '-'}\nจำนวนหน่วย: ${unit || '-'}`
   );
   const body = `รายการที่สนใจซื้อ:\n\n${lines.join('\n\n')}\n\n${comment.trim() ? 'ข้อมูลติดต่อกลับ / Comment:\n' + comment.trim() : ''}`;
-  const subject = entries.length > 1 ? `สนใจซื้อหุ้นกู้ (${entries.length} รายการ)` : `สนใจซื้อหุ้นกู้ ${entries[0].bond.code}`;
+  const first = entries[0];
+  const subject = entries.length > 1
+    ? `สนใจซื้อหุ้นกู้ (${entries.length} รายการ)`
+    : first.primary ? `สนใจลงทุนหุ้นกู้ตลาดแรก ${first.primary.issuer}` : `สนใจซื้อหุ้นกู้ ${first.bond.code}`;
   return { subject, body };
 }
 
@@ -2785,17 +3218,25 @@ document.addEventListener('blur', (e)=>{
     // is inside the cart drawer / checkout summary's copy of the card —
     // strip it to find the real bond.
     const realUid = code.replace(/_cart$/, '').replace(/_checkout$/, '');
-    const bond = BONDS.find(b=> b._uid === realUid);
-    if(!bond) return;
-    const minMoney = Number(String(bond.minPurchase).replace(/[^\d]/g,'')) || 0;
+    let minMoney = 0, maxBaht = 0;
+    if(code.indexOf('pm_') === 0){            // ฟอร์มตลาดแรก: เช็คเฉพาะจองขั้นต่ำ (ไม่มีวงเงินเสนอขายให้เทียบ)
+      const pb = pmFindByCode(code);
+      if(!pb) return;
+      minMoney = Number(String(pb.minAmount).replace(/[^\d]/g,'')) || 0;
+    } else {
+      const bond = BONDS.find(b=> b._uid === realUid);
+      if(!bond) return;
+      minMoney = Number(String(bond.minPurchase).replace(/[^\d]/g,'')) || 0;
+      maxBaht = offerAmountBaht(bond);
+    }
     const minForThisField = kind.minAmount(minMoney);
-    const maxForThisField = kind.maxAmount(offerAmountBaht(bond));
+    const maxForThisField = kind.maxAmount(maxBaht);
     const raw = Number(t.value.replace(/[^\d]/g,'')) || 0;
     if(raw > 0 && raw < minForThisField){
       t.value = minForThisField.toLocaleString('en-US');
       const suffix = document.getElementById(`${kind.suffixPrefix}-${code}`);
       if(suffix) suffix.classList.add('show');
-      showMinNotice(code, 'โปรดซื้อด้วยจำนวนขั้นต่ำ');
+      showMinNotice(code, code.indexOf('pm_') === 0 ? 'ระบบปรับเป็นจำนวนขั้นต่ำ' : 'โปรดซื้อด้วยจำนวนขั้นต่ำ');
     } else if(maxForThisField > 0 && raw > maxForThisField){
       t.value = maxForThisField.toLocaleString('en-US');
       const suffix = document.getElementById(`${kind.suffixPrefix}-${code}`);
@@ -2805,9 +3246,6 @@ document.addEventListener('blur', (e)=>{
   }
 }, true); // capture: 'blur' doesn't bubble, so delegation needs the capture phase
 
-// Privacy-consent checkbox: "Submit" is visible right away (no need to wait
-// for the checkbox), but clicking it while unchecked shows an inline error
-// instead of sending — checking the box clears that error.
 // ล้างขอบสีแดงเมื่อเริ่มกรอกช่องนั้น (ช่องจำนวนเงิน/หน่วย: กรอกช่องใดช่องหนึ่งก็ล้างทั้งคู่)
 document.addEventListener('input', (e)=>{
   const t = e.target;
@@ -2842,7 +3280,7 @@ document.addEventListener('change', (e)=>{
 
 ids.forEach(id=> els[id].addEventListener('change', render));
 if(searchEl) searchEl.addEventListener('input', debouncedRender);
-const searchClearEl = document.getElementById('fSearchClear');
+const searchClearEl = document.getElementById('searchClear');
 if(searchClearEl && searchEl){
   searchClearEl.addEventListener('click', ()=>{
     searchEl.value = "";
@@ -2916,11 +3354,19 @@ function scDateParts(iso){ // "2026-12-21T.." -> {d, m, y(พ.ศ.)}
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
   return m ? { d: +m[3], m: +m[2] - 1, y: +m[1] + 543 } : null;
 }
-function scRangeTH(openIso, closeIso){
+function scRangeTH(openIso, closeIso, openMonthOnly, closeMonthOnly){
   const a = scDateParts(openIso), b = scDateParts(closeIso);
   if(!a || !b) return '-';
-  if(a.y === b.y && a.m === b.m) return `${a.d} – ${b.d} ${SC_TH_MONTHS[a.m]} ${a.y}`;
-  return `${a.d} ${SC_TH_MONTHS[a.m]} – ${b.d} ${SC_TH_MONTHS[b.m]} ${b.y}`;
+  const mo = !!openMonthOnly, mc = !!closeMonthOnly;
+  const M = SC_TH_MONTHS;
+  if(a.y === b.y && a.m === b.m){
+    if(mo) return `${M[a.m]} ${a.y}`;           // เลือกแค่เดือน/ปี → ไม่แสดงวัน
+    if(mc) return `${a.d} ${M[a.m]} ${a.y}`;
+    return `${a.d} – ${b.d} ${M[a.m]} ${a.y}`;
+  }
+  const left = (mo ? '' : a.d + ' ') + M[a.m] + (a.y === b.y ? '' : ' ' + a.y);
+  const right = (mc ? '' : b.d + ' ') + M[b.m] + ' ' + b.y;
+  return `${left} – ${right}`;
 }
 
 /* ---------- Primary card ---------- */
@@ -2934,6 +3380,19 @@ function pmStatusLabel(p){
   const saleDay = String(p.openAt || '').slice(0, 10);
   if(/^\d{4}-\d{2}-\d{2}$/.test(saleDay) && pmBangkokToday() >= saleDay) return 'เสนอขาย';
   return 'คาดว่าจะเสนอขาย';
+}
+const PM_MONTHS = { 'มกราคม':'ม.ค.','กุมภาพันธ์':'ก.พ.','มีนาคม':'มี.ค.','เมษายน':'เม.ย.','พฤษภาคม':'พ.ค.','มิถุนายน':'มิ.ย.','กรกฎาคม':'ก.ค.','สิงหาคม':'ส.ค.','กันยายน':'ก.ย.','ตุลาคม':'ต.ค.','พฤศจิกายน':'พ.ย.','ธันวาคม':'ธ.ค.' };
+function pmShortDate(v){
+  let t = String(v || '');
+  Object.keys(PM_MONTHS).forEach(m => { t = t.split(m).join(PM_MONTHS[m]); });
+  return t;
+}
+// "ผู้ลงทุนรายใหญ่/สถาบัน(II/HNW)" -> "II/HNW" (แสดงคู่กับป้าย "เสนอขาย")
+function pmInvestorShort(v){
+  const t = String(v || '').trim();
+  if(!t) return '-';
+  const m = t.match(/\(([^()]+)\)\s*$/);
+  return m ? m[1] : t;
 }
 function pmOutlookText(v){
   // แสดงเฉพาะ Stable เท่านั้น — Outlook อื่น (Positive/Negative/Developing ฯลฯ) ไม่แสดง
@@ -2951,14 +3410,20 @@ function pmCountdown(p){
   if(now <= c) return { cls: 'live', html: 'เปิดจองซื้อแล้ว · ปิดในอีก ' + fmt(c - now) };
   return { cls: 'closed', html: 'ปิดจองซื้อแล้ว' };
 }
+function pmLink(p){
+  let u = String((p && p.readMoreUrl) || '').trim();
+  if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; }
+}
 function primaryCardHTML(p, i){
   const cd = pmCountdown(p);
   return `
   <div class="sc-slide">
     <div class="mk-frame pm-frame"><article class="mk-card">
       <div class="pm-banner">
-        <img src="${p.banner}" alt="${scEsc(p.issuer)}" loading="lazy">
         <span class="pm-status" data-pm-status="${i}">${scEsc(pmStatusLabel(p))}</span>
+        <div class="pm-logo">${issuerLogoHTML({ issuer: p.issuer, issuerKey: p.issuerKey, symbol: p.symbol }, 'lg')}</div>
       </div>
       <div class="pm-body">
         <div class="pm-issuer">${scEsc(p.issuer)}</div>
@@ -2969,15 +3434,15 @@ function primaryCardHTML(p, i){
           <div class="pm-kpi"><div class="l">ครบกำหนดไถ่ถอน</div><div class="v">${scEsc(p.maturityYear || '-')}</div><div class="s">(พ.ศ.)</div></div>
         </div>
         <div class="pm-rows">
-          <div class="mk-row"><span class="k">เปิดจองซื้อ</span><span class="v">${scRangeTH(p.openAt, p.closeAt)}</span></div>
-          <div class="mk-row"><span class="k">อันดับเครดิต(บริษัท) <small>(${scEsc([p.ratingBy, p.ratingDate].filter(Boolean).join(' · '))})</small></span><span class="v">${scEsc(p.ratingText || '-')} <small>${scEsc(pmOutlookText(p.ratingNote))}</small></span></div>
-          ${p.ratingInstText ? `<div class="mk-row"><span class="k">อันดับเครดิต(ตราสาร)</span><span class="v">${scEsc(p.ratingInstText)} <small>${scEsc(pmOutlookText(p.ratingInstNote))}</small></span></div>` : ''}
-          <div class="mk-row"><span class="k">ประเภทเสนอขาย</span><span class="v">${scEsc(p.investor || '-')}</span></div>
+          <div class="mk-row"><span class="k">เปิดจองซื้อ</span><span class="v">${scRangeTH(p.openAt, p.closeAt, p.openMonthOnly, p.closeMonthOnly)}</span></div>
+          <div class="mk-row"><span class="k">เครดิต(บริษัท) <small>(${scEsc([p.ratingBy, pmShortDate(p.ratingDate)].filter(Boolean).join(' · '))})</small></span><span class="v">${scEsc(p.ratingText || '-')} <small>${scEsc(pmOutlookText(p.ratingNote))}</small></span></div>
+          ${p.ratingInstText ? `<div class="mk-row"><span class="k">เครดิต(ตราสาร)</span><span class="v">${scEsc(p.ratingInstText)} <small>${scEsc(pmOutlookText(p.ratingInstNote))}</small></span></div>` : ''}
+          <div class="mk-row"><span class="k">เสนอขาย</span><span class="v">${scEsc(pmInvestorShort(p.investor))}</span></div>
           <div class="mk-row"><span class="k">จองขั้นต่ำ</span><span class="v">${scEsc(p.minAmount)} บาท <small>ทวีคูณละ ${scEsc(p.step)}</small></span></div>
         </div>
         <div class="pm-count ${cd.cls}" data-pm-count="${i}"><span class="pm-dot"></span><span class="t">${cd.html}</span></div>
         <div class="pm-actions mk-actions">
-          <button type="button" class="mk-btn ghost" data-act="pm-more" data-i="${i}">อ่านเพิ่มเติม</button>
+          ${pmLink(p) ? `<a class="mk-btn ghost" href="${scEsc(pmLink(p))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">อ่านเพิ่มเติม</a>` : `<button type="button" class="mk-btn ghost" data-act="pm-open" data-i="${i}">อ่านเพิ่มเติม</button>`}
           <button type="button" class="mk-btn" data-act="pm-buy" data-i="${i}">สนใจลงทุน</button>
         </div>
       </div>
@@ -3036,7 +3501,8 @@ function scRiskDots(n){
   for(let i = 1; i <= 8; i++) h += `<i class="${i <= n ? 'on' : ''}"></i>`;
   return `<span class="mk-dots" aria-hidden="true">${h}</span>`;
 }
-function secondaryCardHTML(b){
+function secondaryCardHTML(b, i, arr){
+  const total = arr ? arr.length : 0;
   const hasRights = !!(b.rights && String(b.rights).trim() !== '');
   const isPerp = b.feature === 'perp';
   const isCall = hasRights && /call/i.test(b.rights);
@@ -3047,9 +3513,10 @@ function secondaryCardHTML(b){
   const note = noteParts.length ? noteParts.join(' · ') : 'หุ้นกู้ปกติ';
   return `
   <div class="sc-slide">
-    <div class="mk-frame"><article class="mk-card">
+    <div class="mk-frame sec-frame"><article class="mk-card">
       <div class="sec-top">
-        <div class="sec-code">${scEsc(b.code)}</div>
+        ${total > 1 ? `<span class="sec-num">${i + 1} / ${total}</span>` : ''}
+        <div class="sec-brand">${issuerLogoHTML(b,'lg')}<div class="sec-code">${scEsc(b.code)}</div></div>
         <div class="sec-issuer">${scEsc(b.bondName || b.issuer)}</div>
       </div>
       <div class="sec-kpis">
@@ -3081,7 +3548,7 @@ function renderSecondary(){
   } else {
     const list = BONDS.filter(b => b.highlight);
     track.innerHTML = list.length
-      ? list.map(secondaryCardHTML).join('')
+      ? list.map((b,i,arr)=> secondaryCardHTML(b,i,arr)).join('')
       : `<div class="sc-slide"><div class="sc-empty"><div class="ic">★</div><div>วันนี้ยังไม่มีหุ้นกู้ Highlight<br>ดูหุ้นกู้ทั้งหมดได้ด้านล่าง</div></div></div>`;
     const n = list.length;
     if(n > 1 && keep > 0){
@@ -3100,7 +3567,12 @@ function scCarousel(trackId, navId, countId){
   const prev = nav.querySelector('[data-dir="-1"]'), next = nav.querySelector('[data-dir="1"]');
   const count = document.getElementById(countId);
   const total = () => track.querySelectorAll('.sc-slide').length;
-  const index = () => track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+  const slideW = () => { const sl = track.querySelector('.sc-slide'); return (sl && sl.offsetWidth) || track.clientWidth; };
+  const index = () => {
+    const w = slideW(); if(!w) return 0;
+    if(track.scrollLeft >= track.scrollWidth - track.clientWidth - 2 && track.scrollWidth > track.clientWidth + 2) return Math.max(0, track.querySelectorAll('.sc-slide').length - 1);
+    return Math.round(track.scrollLeft / w);
+  };
   let visible = false, peeked = false, pending = 0, scrolled = false;
   // ขยับครั้งเดียว: หลังผู้ใช้เลื่อนหน้าจอครั้งแรก และการ์ดอยู่ในบริเวณเต็มหน้าจอ
   window.addEventListener('scroll', () => { if(!scrolled){ scrolled = true; schedulePeek(); } }, { passive: true, once: true });
@@ -3130,7 +3602,7 @@ function scCarousel(trackId, navId, countId){
     count.innerHTML = real > 1 ? `<b>${i + 1}</b> / ${real}` : '';
   }
   [prev, next].forEach(btn => btn.addEventListener('click', () => {
-    track.scrollBy({ left: +btn.dataset.dir * track.clientWidth, behavior: 'smooth' });
+    track.scrollBy({ left: +btn.dataset.dir * slideW(), behavior: 'smooth' });
   }));
   let raf = 0;
   track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
@@ -3158,6 +3630,39 @@ function scGoToBond(uid, openBuy){
   const panel = document.getElementById('expand-' + uid);
   if(openBuy && !(panel && panel.classList.contains('open'))) setTimeout(() => btn.click(), 500);
 }
+// ---- ฟอร์ม "สนใจลงทุน" ของตลาดแรก: ใช้โครงเดียวกับฟอร์มสนใจซื้อของตลาดรอง (รหัสฟอร์ม = pm_<id>) ----
+function pmCode(p){ return 'pm_' + String(p.id).replace(/[^\w-]/g, ''); }
+function pmFindByCode(code){ return PRIMARY_BONDS.find(p => pmCode(p) === code); }
+function pmBuyFormHTML(code){
+  return `
+  <div class="buy-expand open" id="expand-${code}">
+    <div class="min-notice" id="minNotice-${code}">ระบบปรับเป็นจำนวนขั้นต่ำ</div>
+    <div class="amount-fields">
+      <div class="amount-wrap">
+        <input type="text" inputmode="numeric" class="buy-input amount-money" id="money-${code}" data-code="${code}" placeholder="จำนวนเงิน">
+        <span class="amount-suffix" id="moneySuffix-${code}">บาท</span>
+      </div>
+    </div>
+    <textarea class="buy-input comment-box" id="comment-${code}" placeholder="ข้อมูลติดต่อกลับ (ชื่อ เบอร์โทรศัพท์ หรืออีเมล)"></textarea>
+    <div class="min-notice" id="formNotice-${code}"></div>
+    <button type="button" class="submit-btn" data-code="${code}">ส่ง</button>
+    <div class="thank-you-msg" id="thankyou-${code}">ขอบคุณที่สนใจลงทุน เราได้รับความต้องการจากท่านแล้ว จะรีบติดต่อท่านกลับโดยเร็วที่สุด</div>
+  </div>`;
+}
+const pmBuyModalEl = document.getElementById('pmBuyModal');
+function pmOpenBuy(i){
+  const p = PRIMARY_BONDS[i]; if(!p) return;
+  const code = pmCode(p);
+  document.getElementById('pmBuyTitle').textContent = p.issuer || '';
+  const sum = `<div class="pm-buy-sum"><b>สนใจลงทุนหุ้นกู้ตลาดแรก</b><br>${p.coupon ? 'อัตราดอกเบี้ย <b>' + scEsc(p.coupon) + '%</b> · ' : ''}อายุ ${scEsc(p.tenor || '-')} · จองขั้นต่ำ <b>${scEsc(p.minAmount || '-')}</b> บาท</div>`;
+  document.getElementById('pmBuyBody').innerHTML = sum + pmBuyFormHTML(code);
+  pmBuyModalEl.classList.add('open'); document.body.style.overflow = 'hidden';
+}
+function pmCloseBuy(){ pmBuyModalEl.classList.remove('open'); document.body.style.overflow = ''; document.getElementById('pmBuyBody').innerHTML = ''; }
+document.getElementById('pmBuyClose').addEventListener('click', pmCloseBuy);
+pmBuyModalEl.addEventListener('click', e => { if(e.target === pmBuyModalEl) pmCloseBuy(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && pmBuyModalEl.classList.contains('open')) pmCloseBuy(); });
+
 const pmModalEl = document.getElementById('pmModal');
 function pmOpenModal(i){
   const p = PRIMARY_BONDS[i]; if(!p) return;
@@ -3177,6 +3682,7 @@ document.querySelector('.showcase').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
   if(act === 'pm-open') pmOpenModal(+b.dataset.i);
+  else if(act === 'pm-buy') showBondWarning(() => pmOpenBuy(+b.dataset.i), true);
   else if(act === 'sc-more') scGoToBond(b.dataset.uid, false);
   else if(act === 'sc-buy') scGoToBond(b.dataset.uid, true);
 });
@@ -3196,7 +3702,7 @@ async function loadPrimary(){
   const now = Date.now();
   PRIMARY_BONDS = (data || [])
     .map(r => Object.assign({ chips: [], phones: [] }, r.data || {}, { id: r.id, banner: r.banner, poster: r.poster }))
-    .filter(p => p.banner && new Date(p.closeAt).getTime() >= now)
+    .filter(p => new Date(p.closeAt).getTime() >= now)
     .sort((a, b) => new Date(a.openAt) - new Date(b.openAt));
   renderPrimary();
 }
@@ -3221,6 +3727,60 @@ if (SUPABASE_CONFIGURED && sb) {
 } else if (cardsEl) {
   cardsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#B4432E;font-size:14px;">ยังไม่ได้ตั้งค่า Supabase — กรุณาใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ในไฟล์นี้ (ดูคู่มือที่แนบมาให้)</div>';
 }
+
+// ---------- Demo Log in wiring ----------
+(function(){
+  const overlay = document.getElementById('authOverlay');
+  const userEl = document.getElementById('authUser');
+  const passEl = document.getElementById('authPass');
+  const errEl = document.getElementById('authError');
+  let onOk = null, onCancel = null;
+  function openAuth(ok, cancel){
+    onOk = typeof ok === 'function' ? ok : null;
+    onCancel = typeof cancel === 'function' ? cancel : null;
+    errEl.classList.remove('show');
+    passEl.value = '';
+    overlay.classList.add('open');
+    setTimeout(()=> userEl.focus(), 50);
+  }
+  function closeAuth(){
+    overlay.classList.remove('open');
+    const cb = onCancel; onOk = null; onCancel = null;
+    if(cb) cb();
+  }
+  window.openAuthModal = openAuth;
+  function submitAuth(){
+    const u = userEl.value.trim();
+    const p = passEl.value;
+    if(u === DEMO_ACCOUNT.username && p === DEMO_ACCOUNT.password){
+      setLoggedIn(true);
+      const cb = onOk; onOk = null; onCancel = null;
+      overlay.classList.remove('open');
+      userEl.value = ''; passEl.value = '';
+      render({ keepCards: !!cb });
+      if(cb) cb();
+    } else {
+      errEl.classList.add('show');
+      passEl.value = '';
+      passEl.focus();
+    }
+  }
+  document.getElementById('authBtn').addEventListener('click', ()=>{
+    if(isLoggedIn()){ setLoggedIn(false); render(); }
+    else openAuth();
+  });
+  document.getElementById('authClose').addEventListener('click', closeAuth);
+  document.getElementById('authSubmit').addEventListener('click', submitAuth);
+  [userEl, passEl].forEach(el=> el.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ e.preventDefault(); submitAuth(); }
+    if(e.key === 'Escape') closeAuth();
+  }));
+  overlay.addEventListener('click', e=>{ if(e.target === overlay) closeAuth(); });
+  document.addEventListener('click', e=>{
+    if(e.target.closest('[data-open-login]')) openAuth();
+  });
+  updateAuthUI();
+})();
 // Also refresh when the tab regains focus/visibility.
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshBonds(); });
 </script>
