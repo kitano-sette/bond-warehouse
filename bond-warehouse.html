@@ -1167,21 +1167,248 @@ function ListView({ bonds, onAdd, onEdit, onDeleteReq, onExport, exporting, onTo
    (ตัวอย่างสาธิต — ในระบบจริงอาจดึงจากฐานข้อมูล/แหล่งข้อมูลภายนอกแทน)
 ---------------------------------------------------------------- */
 const BOND_CODE_PREFILL = {
-  "SIRIN2809A": {
-    instrumentName: "หุ้นกู้ของบริษัทสิริน จำกัด",
-    issuerName: "หุ้นกู้ของบริษัทสิริน จำกัด",
-    ratingCompany: "AA",
-    ratingInstrument: "AA",
-    riskLevel: "ระดับ 4 (เสี่ยงปานกลางค่อนข้างต่ำ)",
-    couponRate: "5",
-    issueDate: "2025-08-08",
-    maturityDate: "2028-08-08",
-  },
 };
 
 /* ---------------------------------------------------------------
    Form view
 ---------------------------------------------------------------- */
+/* ---------------------------------------------------------------
+   โลโก้ผู้ออก — ใช้ร่วมกันทั้งตลาดรองและตลาดแรก (วางท้ายฟอร์ม)
+   แสดงเฉพาะเมื่อ "ยังไม่พบผู้ออกในฐานข้อมูล" (จับคู่จาก issuer_key / symbol / รหัสหุ้นกู้)
+   วางโดเมน -> ดูตัวอย่างจาก Brandfetch / ถ้าไม่มี อัปโหลดรูปเอง
+   เก็บลงตาราง issuers + bucket issuer-logos (ผู้ออกใหม่สร้างให้อัตโนมัติ)
+---------------------------------------------------------------- */
+const LOGO_BUCKET = "issuer-logos";
+const BF_CLIENT_ID = "1idLAdw49TU1gIg27Ja";
+const lgNorm = (n) => String(n || "").toLowerCase().replace(/บริษัท|จำกัด|มหาชน|[\s.\-_,()]/g, "");
+const lgPrefix = (c) => { const m = String(c || "").toUpperCase().match(/^[A-Z&]+/); return m ? m[0] : ""; };
+const lgSym = (v) => String(v || "").trim().toUpperCase();
+const lgDomain = (v) => String(v || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+const lgBfUrl = (d, px = 96) => "https://cdn.brandfetch.io/domain/" + encodeURIComponent(d) + "/w/" + px + "/h/" + px + "/fallback/404?c=" + BF_CLIENT_ID;
+const lgNames = (r) => [r.name_th, ...String(r.name_aliases || "").split("|")].map(lgNorm).filter(Boolean);
+// symbol = code_prefix / ticker / issuer_key (ไม่สนตัวพิมพ์เล็กใหญ่)
+function lgBySymbol(rows, sym) {
+  const s = lgSym(sym); if (!s) return null;
+  return rows.find((r) => String(r.code_prefix || "").toUpperCase() === s)
+    || rows.find((r) => String(r.ticker || "").toUpperCase() === s)
+    || rows.find((r) => String(r.issuer_key || "").toUpperCase() === s) || null;
+}
+// จับคู่ด้วย "รหัส" เท่านั้น (issuer_key > symbol > prefix ของ code) — ใช้ตัดสินว่าจะซ่อนกล่องโลโก้หรือไม่
+function lgStrictMatch(rows, code, symbol, key) {
+  const p = lgPrefix(code);
+  return (key && rows.find((r) => r.issuer_key === key)) || lgBySymbol(rows, symbol)
+    || (p && rows.find((r) => String(r.code_prefix || "").toUpperCase() === p)) || null;
+}
+// ลำดับเดียวกับหน้าเว็บ: issuer_key > symbol > ชื่อ/ชื่อเรียกอื่น > prefix ของรหัส
+function lgFindIssuer(rows, name, code, key, symbol) {
+  const n = lgNorm(name), p = lgPrefix(code);
+  return (key && rows.find((r) => r.issuer_key === key)) || lgBySymbol(rows, symbol)
+    || (n && rows.find((r) => lgNames(r).includes(n)))
+    || (p && rows.find((r) => String(r.code_prefix || "").toUpperCase() === p)) || null;
+}
+function lgUniqKey(rows, base) {
+  let k = String(base || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || ("issuer-" + Date.now().toString(36));
+  let n = k, i = 2; while (rows.some((r) => r.issuer_key === n)) n = k + "-" + i++;
+  return n;
+}
+function lgPrepare(f) {
+  return new Promise((ok, no) => {
+    if (f.type === "image/svg+xml") return ok({ blob: f, ext: "svg", type: f.type });
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return no(new Error("รองรับเฉพาะ PNG, JPG, WEBP, SVG"));
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const sc = Math.min(1, 320 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      c.toBlob((b) => { URL.revokeObjectURL(u); b ? ok({ blob: b, ext: "png", type: "image/png" }) : no(new Error("แปลงภาพไม่สำเร็จ")); }, "image/png");
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error("อ่านไฟล์ภาพไม่ได้")); };
+    im.src = u;
+  });
+}
+// รายชื่อผู้ออก: โหลดครั้งเดียว แชร์ให้ทุกส่วนของฟอร์ม และโหลดใหม่ได้หลังบันทึก
+let _lgRows = null; const _lgSubs = new Set();
+async function lgReload() {
+  if (!sb) return;
+  const { data, error } = await sb.from("issuers").select("*").order("name_th");
+  if (!error) { _lgRows = data || []; _lgSubs.forEach((f) => f(_lgRows)); }
+}
+function useIssuers() {
+  const [rows, setRows] = useState(_lgRows);
+  useEffect(() => { _lgSubs.add(setRows); lgReload(); return () => { _lgSubs.delete(setRows); }; }, []);
+  return rows;
+}
+// ช่องเลือก issuer_key แบบพิมพ์ค้นหาได้ (ค้นจาก issuer_key / ชื่อ / ticker / prefix)
+function IssuerKeyPicker({ rows, value, onChange, placeholder }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const sel = rows && value ? rows.find((r) => r.issuer_key === value) : null;
+  const t = q.trim().toLowerCase();
+  const found = useMemo(() => {
+    if (!rows) return [];
+    if (!t) return rows;
+    return rows.filter((r) => [r.issuer_key, r.name_th, r.name_en, r.ticker, r.code_prefix, r.name_aliases].some((v) => String(v || "").toLowerCase().includes(t)));
+  }, [rows, t]);
+  const pick = (k) => { onChange(k); setQ(""); setOpen(false); };
+  const shown = open ? q : sel ? sel.issuer_key + " — " + (sel.name_th || sel.name_en || "") : value ? value : q;
+  return (
+    <div style={{ position: "relative" }}>
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <TInput value={shown} placeholder={placeholder || "พิมพ์ค้นหา issuer_key / ชื่อ / symbol — เว้นว่าง = จับคู่อัตโนมัติ"}
+          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); }} />
+        {value && <Button type="button" variant="ghost" onClick={() => pick("")} style={{ padding: "6px 10px" }}>ล้าง</Button>}
+      </div>
+      {open && (
+        <div style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: 4, zIndex: 30, background: "#fff", border: "1px solid " + C.border, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.12)", maxHeight: 260, overflowY: "auto" }}>
+          {!rows ? <div style={{ padding: 10, fontSize: 12, color: C.textMute }}>กำลังโหลด…</div>
+            : found.length === 0 ? <div style={{ padding: 10, fontSize: 12, color: C.textMute }}>ไม่พบ “{q}” — ถ้าเป็นผู้ออกใหม่ ให้ลงข้อมูลในกล่องโลโก้ท้ายฟอร์ม</div>
+            : found.slice(0, 30).map((r) => (
+              <div key={r.issuer_key} onMouseDown={(e) => { e.preventDefault(); pick(r.issuer_key); }}
+                style={{ padding: "8px 12px", cursor: "pointer", fontSize: 13, borderBottom: "1px solid " + C.border }}>
+                <b>{r.issuer_key}</b> <span style={{ color: C.textMute }}>— {r.name_th || r.name_en || ""}{r.code_prefix ? " · " + r.code_prefix : ""}</span>
+              </div>))}
+          {rows && found.length > 30 && <div style={{ padding: 8, fontSize: 11, color: C.textMute }}>แสดง 30 จาก {found.length} รายการ — พิมพ์เพิ่มเพื่อกรอง</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+function IssuerLogoField({ name, code, symbol, issuerKey, onIssuerKey }) {
+  const rows = useIssuers();
+  const [pk, setPk] = useState("");
+  const pickKey = onIssuerKey ? issuerKey || "" : pk;
+  const setPickKey = (v) => { setPk(v); if (onIssuerKey) onIssuerKey(v); };
+  const [domain, setDomain] = useState("");
+  const [bf, setBf] = useState("idle"); // idle | checking | ok | miss
+  const [file, setFile] = useState(null);
+  const [forceOwn, setForceOwn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const touched = useRef(false);
+  const pickRef = useRef(null);
+
+  const picked = rows && pickKey ? rows.find((r) => r.issuer_key === pickKey) : null;
+  const match = useMemo(() => (rows ? lgFindIssuer(rows, name, code, "", symbol) : null), [rows, name, code, symbol]);
+  const eff = picked || match || null;
+  const effKey = eff ? eff.issuer_key : "";
+  useEffect(() => {
+    if (!touched.current) setDomain(eff ? eff.domain || "" : "");
+    setForceOwn(eff ? eff.logo_source === "own" : false);
+  }, [effKey]);
+  useEffect(() => { setSaved(false); }, [symbol, code]);
+
+  useEffect(() => {
+    const d = lgDomain(domain);
+    if (!d) { setBf("idle"); return; }
+    setBf("checking");
+    let dead = false;
+    const t = setTimeout(() => {
+      const im = new Image(); im.referrerPolicy = "origin";
+      im.onload = () => !dead && setBf("ok");
+      im.onerror = () => !dead && setBf("miss");
+      im.src = lgBfUrl(d);
+    }, 400);
+    return () => { dead = true; clearTimeout(t); };
+  }, [domain]);
+
+  const pickFile = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const p = await lgPrepare(f);
+      if (p.blob.size > 1048576) throw new Error("ไฟล์ใหญ่เกิน 1 MB");
+      setFile({ ...p, url: URL.createObjectURL(p.blob) }); setMsg(null);
+    } catch (err) { setMsg({ t: err.message || "อ่านไฟล์ไม่ได้", ok: false }); }
+  };
+
+  const save = async () => {
+    const nm = String(name || "").trim(), pre = lgPrefix(code), sym = lgSym(symbol), d = lgDomain(domain);
+    if (!sb || !rows) return setMsg({ t: "ยังเชื่อมต่อฐานข้อมูลไม่ได้", ok: false });
+    if (!nm && !pre && !sym) return setMsg({ t: "กรอกชื่อผู้ออก / symbol / รหัสหุ้นกู้ ก่อน", ok: false });
+    if (!d && !file && !(eff && eff.own_logo_url)) return setMsg({ t: "วางโดเมน หรือเลือกรูปโลโก้อย่างน้อยหนึ่งอย่าง", ok: false });
+    setBusy(true); setMsg(null);
+    try {
+      let row = eff;
+      const patch = {};
+      if (!row) {
+        // ผู้ออกใหม่ — คอลัมน์ข้อความส่งเป็น "" (ตารางเดิมอาจตั้ง NOT NULL)
+        const ins = { issuer_key: lgUniqKey(rows, sym || pre || ""), name_th: nm, name_en: "", name_aliases: "", ticker: "", code_prefix: pre || sym,
+          domain: d, logo_url: "", logo_status: "draft", note: "สร้างจากหน้า Warehouse", bonds_count: 0 };
+        const r = await sb.from("issuers").insert(ins).select().single();
+        if (r.error) throw r.error; row = r.data;
+      } else {
+        if (d !== lgDomain(row.domain)) patch.domain = d;
+        // ชื่อสะกดต่างจากที่มี -> เก็บเป็นชื่อเรียกอื่น เพื่อให้หน้าเว็บจับคู่ได้
+        if (nm && !lgNames(row).includes(lgNorm(nm))) patch.name_aliases = [row.name_aliases, nm].filter(Boolean).join("|");
+        if ((pre || sym) && !row.code_prefix) patch.code_prefix = pre || sym;
+      }
+      if (file) {
+        const path = row.issuer_key + "." + file.ext;
+        const up = await sb.storage.from(LOGO_BUCKET).upload(path, file.blob, { upsert: true, contentType: file.type, cacheControl: "3600" });
+        if (up.error) throw up.error;
+        if (row.logo_path && row.logo_path !== path) await sb.storage.from(LOGO_BUCKET).remove([row.logo_path]);
+        patch.own_logo_url = sb.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+        patch.logo_path = path;
+      }
+      const hasOwn = patch.own_logo_url || row.own_logo_url;
+      const src = hasOwn && forceOwn ? "own" : "auto";
+      if (src !== (row.logo_source || "auto")) patch.logo_source = src;
+      if (Object.keys(patch).length) {
+        const u = await sb.from("issuers").update(patch).eq("issuer_key", row.issuer_key);
+        if (u.error) throw u.error;
+      }
+      setFile(null); touched.current = false; setSaved(true); setPickKey(row.issuer_key);
+      await lgReload();
+      setMsg({ t: "บันทึกโลโก้แล้ว (" + (row.name_th || row.issuer_key) + ", issuer_key: " + row.issuer_key + ") — หน้าเว็บจะแสดงเมื่อโหลดข้อมูลใหม่", ok: true });
+    } catch (err) { setMsg({ t: "บันทึกไม่สำเร็จ: " + (err.message || err), ok: false }); }
+    setBusy(false);
+  };
+
+  // ซ่อนกล่องเมื่อพบผู้ออกในฐานข้อมูลแล้ว (จาก issuer_key / symbol / รหัสหุ้นกู้) — ยกเว้นเพิ่งบันทึกเสร็จ จะค้างไว้ให้เห็นผล
+  const strict = rows ? lgStrictMatch(rows, code, symbol, onIssuerKey ? issuerKey : "") : null;
+  if (!rows || (strict && !saved)) return null;
+
+  const box = { width: 56, height: 56, borderRadius: 10, background: "#fff", border: "1px solid " + C.border, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" };
+  const img = { maxWidth: "82%", maxHeight: "82%", objectFit: "contain" };
+  const cap = { fontSize: 10.5, color: C.textMute, textAlign: "center", marginTop: 3 };
+  const d = lgDomain(domain);
+  const ownUrl = file ? file.url : eff && eff.own_logo_url;
+  const bfText = { idle: "วางโดเมนเพื่อดูตัวอย่างจาก Brandfetch", checking: "กำลังตรวจ Brandfetch…", ok: "พบโลโก้ใน Brandfetch", miss: "Brandfetch ไม่พบโลโก้ของโดเมนนี้ — อัปโหลดรูปเองได้" }[bf];
+  return (
+    <div style={{ border: "1px dashed " + C.goldSoft, borderRadius: 10, padding: 12, background: C.goldFaint, marginBottom: 16 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: C.brownSoft, marginBottom: 2 }}>โลโก้ผู้ออก</div>
+      <div style={{ fontSize: 11, color: C.textMute, marginBottom: 10 }}>
+        {eff ? "พบผู้ออกในตาราง: " + (eff.name_th || eff.issuer_key) + " (" + eff.issuer_key + ")" : ""}
+      </div>
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 220px", minWidth: 200 }}>
+          <TInput value={domain} placeholder="โดเมนบริษัท เช่น ais.co.th" onChange={(e) => { touched.current = true; setDomain(e.target.value); }} />
+          <div style={{ fontSize: 11, marginTop: 4, color: bf === "ok" ? C.ok : bf === "miss" ? C.danger : C.textMute }}>{bfText}</div>
+          {!onIssuerKey && (
+            <div style={{ marginTop: 8 }}>
+              <IssuerKeyPicker rows={rows} value={pickKey} placeholder="หรือพิมพ์ค้นหาผู้ออกที่มีอยู่แล้ว (กันสร้างซ้ำ)" onChange={(v) => { touched.current = false; setPickKey(v); }} />
+            </div>
+          )}
+        </div>
+        <div><div style={box}>{d && bf === "ok" ? <img src={lgBfUrl(d)} alt="" style={img} /> : null}</div><div style={cap}>Brandfetch</div></div>
+        <div><div style={box}>{ownUrl ? <img src={ownUrl} alt="" style={img} /> : null}</div><div style={cap}>โลโก้ของเรา</div></div>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
+        <Button type="button" variant={bf === "miss" || !d ? "dark" : "outline"} onClick={() => pickRef.current && pickRef.current.click()}>{ownUrl ? "เปลี่ยนรูปโลโก้" : "อัปโหลดรูปโลโก้เอง"}</Button>
+        <input ref={pickRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={pickFile} style={{ display: "none" }} />
+        {ownUrl && (
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: C.brownSoft, cursor: "pointer" }}>
+            <input type="checkbox" checked={forceOwn} onChange={(e) => setForceOwn(e.target.checked)} /> ใช้ของเราแทน Brandfetch (กรณี Brandfetch โลโก้ผิด)
+          </label>
+        )}
+        <Button type="button" variant="primary" onClick={save} style={{ marginLeft: "auto", opacity: busy ? 0.6 : 1 }}>{busy ? "กำลังบันทึก…" : "บันทึกโลโก้"}</Button>
+      </div>
+      {msg && <div style={{ fontSize: 12, marginTop: 8, color: msg.ok ? C.ok : C.danger }}>{msg.t}</div>}
+    </div>
+  );
+}
+
 function SectionTitle({ children }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16, marginTop: 8 }}>
@@ -1216,7 +1443,7 @@ function FormView({ initial, onSave, onCancel }) {
     <div style={{ padding: 24, maxWidth: 720, margin: "0 auto" }}>
       <SectionTitle>ข้อมูลตราสาร</SectionTitle>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }} className="grid-form">
-        <Field label="รหัสหุ้นกู้ (Code)" required hint="ลองพิมพ์ SIRIN2809A เพื่อดูตัวอย่างการ Pre-fill ข้อมูลอัตโนมัติ">
+        <Field label="รหัสหุ้นกู้ (Code)" required>
           <TInput
             value={bond.code}
             onChange={(e) => {
@@ -1224,7 +1451,6 @@ function FormView({ initial, onSave, onCancel }) {
               const prefill = BOND_CODE_PREFILL[code];
               setBond((b) => (prefill ? { ...b, code, ...prefill } : { ...b, code }));
             }}
-            placeholder="เช่น SIRIN2809A"
             style={{ textTransform: "uppercase" }}
           />
         </Field>
@@ -1345,6 +1571,8 @@ function FormView({ initial, onSave, onCancel }) {
       <SectionTitle>Comment</SectionTitle>
       <TTextarea rows={3} value={bond.comment} onChange={(e) => set("comment", e.target.value)} style={{ marginBottom: 24 }} />
 
+      <IssuerLogoField name={bond.issuerName || bond.instrumentName} code={bond.code} />
+
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, paddingBottom: 24 }}>
         <Button variant="ghost" onClick={onCancel}>ยกเลิก</Button>
         <Button variant="accent" onClick={() => canSave && onSave({ ...bond, offerAmount: String(computedOfferAmount), updatedAt: new Date().toISOString() })}
@@ -1370,14 +1598,12 @@ const COUPON_PAY_OPTIONS = ["ต่อปี · จ่ายทุก 3 เด�
 const INVESTOR_OPTIONS = [
   "ผู้ลงทุนทั่วไป (PO)",
   "ผู้ลงทุนรายใหญ่/สถาบัน(II/HNW)",
-  "ผู้ลงทุนทั่วไป(PO)/รายใหญ่/สถาบัน(II/HNW)",
 ];
 /* ข้อมูลเก่าที่เคยเก็บเป็นโค้ดสั้น -> แปลงเป็นตัวเลือกใหม่ */
 function normalizeInvestor(v) {
   const t = String(v || "").trim();
   if (t === "PO") return INVESTOR_OPTIONS[0];
   if (t === "II/HNW") return INVESTOR_OPTIONS[1];
-  if (t === "PO/II/HNW" || t === "PO/II" ) return INVESTOR_OPTIONS[2];
   return t;
 }
 
@@ -1387,11 +1613,28 @@ function normalizeInvestor(v) {
    วันขายจริง = วันที่ของ "เปิดจองซื้อ" */
 const STATUS_EXPECTED = "คาดว่าจะเสนอขาย";
 const STATUS_ON_SALE = "เสนอขาย";
+/* วันที่เปิด/ปิดจอง: เก็บเป็น "YYYY-MM-DD" หรือ "YYYY-MM" (ไม่ระบุวัน) */
+function isMonthVal(v) { return /^\d{4}-\d{2}$/.test(String(v || "")); }
+/* วันแรกที่ถือว่าเปิดจอง (ไม่ระบุวัน = วันที่ 1 ของเดือน) */
+function openStartISO(v) {
+  const s = String(v || "");
+  if (isMonthVal(s)) return s + "-01";
+  return s.slice(0, 10);
+}
+/* วันสุดท้ายที่ถือว่าเปิดจอง (ไม่ระบุวัน = วันสุดท้ายของเดือน) */
+function closeEndISO(v) {
+  const s = String(v || "");
+  if (isMonthVal(s)) {
+    const last = new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)), 0).getDate();
+    return s + "-" + String(last).padStart(2, "0");
+  }
+  return s.slice(0, 10);
+}
 function bangkokTodayISO() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 function primaryStatusLabel(p) {
-  const saleDay = String((p && p.openAt) || "").slice(0, 10); // YYYY-MM-DD (เวลาไทย)
+  const saleDay = openStartISO((p && p.openAt) || ""); // YYYY-MM-DD (เวลาไทย)
   if (/^\d{4}-\d{2}-\d{2}$/.test(saleDay) && bangkokTodayISO() >= saleDay) return STATUS_ON_SALE;
   return STATUS_EXPECTED;
 }
@@ -1402,15 +1645,15 @@ const emptyPrimary = () => ({
   ratingText: "", ratingNote: "", ratingInstText: "", ratingInstNote: "",
   ratingBy: "TRIS", ratingDate: "", investor: INVESTOR_OPTIONS[1], investorFull: INVESTOR_OPTIONS[1],
   minAmount: "100,000", step: "100,000",
-  openAt: "", closeAt: "", banner: "", poster: "",
+  openAt: "", closeAt: "", openMonthOnly: false, closeMonthOnly: false, banner: "", poster: "", readMoreUrl: "", issuerKey: "", symbol: "",
 });
 function primaryFromRow(r) {
   const d = r.data || {};
   const merged = { ...emptyPrimary(), ...d, id: r.id, banner: r.banner || "", poster: r.poster || "",
     chips: (d.chips || []).join(", "), phones: (d.phones || []).join(", ") };
   merged.investor = normalizeInvestor(merged.investor);
-  merged.openAt = String(merged.openAt || "").slice(0, 16);   // "YYYY-MM-DDTHH:mm" (เวลาไทย)
-  merged.closeAt = String(merged.closeAt || "").slice(0, 16);
+  merged.openAt = String(merged.openAt || "").slice(0, merged.openMonthOnly ? 7 : 10);    // "YYYY-MM-DD" หรือ "YYYY-MM"
+  merged.closeAt = String(merged.closeAt || "").slice(0, merged.closeMonthOnly ? 7 : 10);
   merged.status = primaryStatusLabel(merged);
   return merged;
 }
@@ -1426,12 +1669,12 @@ function isoToThShort(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
   return m ? `${Number(m[3])} ${TH_MONTHS_SHORT[Number(m[2]) - 1]} ${Number(m[1]) + 543}` : "";
 }
-function ThaiDateOnlyField({ value, onChange }) {
+function ThaiDateOnlyField({ value, onChange, min }) {
   const onPick = (str) => {
     const pp = parseThShortDate(str);
     onChange(pp ? `${pp.y}-${String(pp.m + 1).padStart(2, "0")}-${String(pp.d).padStart(2, "0")}` : "");
   };
-  return <ThaiDatePicker value={isoToThShort(value)} onChange={onPick} />;
+  return <ThaiDatePicker value={isoToThShort(value)} onChange={onPick} min={min} />;
 }
 /* ---------- ปฏิทินไทย (พ.ศ.) ---------- */
 const TH_MONTHS_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -1444,7 +1687,7 @@ function parseThShortDate(str) {
   if (mi < 0) return null;
   return { d: Number(m[1]), m: mi, y: Number(m[3]) - 543 };
 }
-function ThaiDatePicker({ value, onChange, placeholder = "เลือกวันที่" }) {
+function ThaiDatePicker({ value, onChange, placeholder = "เลือกวันที่", min }) {
   const parsed = parseThShortDate(value);
   const now = new Date();
   const [open, setOpen] = useState(false);
@@ -1460,7 +1703,8 @@ function ThaiDatePicker({ value, onChange, placeholder = "เลือกวั�
   const toggle = () => {
     if (!open) {
       const pp = parseThShortDate(value);
-      setView(pp ? { y: pp.y, m: pp.m } : { y: now.getFullYear(), m: now.getMonth() });
+      const minView = !pp && min && min > bangkokTodayISO() ? { y: Number(min.slice(0, 4)), m: Number(min.slice(5, 7)) - 1 } : null;
+      setView(pp ? { y: pp.y, m: pp.m } : (minView || { y: now.getFullYear(), m: now.getMonth() }));
       // จัดตำแหน่งปฏิทินให้อยู่ในหน้าจอเสมอ (ไม่ล้นขวา/ซ้าย)
       if (ref.current) {
         const r = ref.current.getBoundingClientRect();
@@ -1484,6 +1728,8 @@ function ThaiDatePicker({ value, onChange, placeholder = "เลือกวั�
   const pick = (d) => { onChange(`${d} ${TH_MONTHS_SHORT[view.m]} ${view.y + 543}`); setOpen(false); };
   const isSel = (d) => parsed && parsed.d === d && parsed.m === view.m && parsed.y === view.y;
   const isToday = (d) => d === now.getDate() && view.m === now.getMonth() && view.y === now.getFullYear();
+  const dayISO = (d) => `${view.y}-${String(view.m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const isOff = (d) => !!min && dayISO(d) < min;
   const navBtn = { width: 30, height: 30, borderRadius: 8, background: "#fff", border: `1px solid ${C.border}`, cursor: "pointer", color: C.brown, fontSize: 16, lineHeight: 1 };
   return (
     <div ref={ref} style={{ position: "relative" }} onClick={(e) => e.preventDefault()}>
@@ -1507,8 +1753,8 @@ function ThaiDatePicker({ value, onChange, placeholder = "เลือกวั�
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, textAlign: "center" }}>
             {TH_DOW.map((w) => <div key={w} style={{ fontSize: 11, fontWeight: 600, color: C.textMute, padding: "4px 0" }}>{w}</div>)}
             {cells.map((d, i) => d === null ? <div key={"e" + i} /> : (
-              <button type="button" key={d} onClick={() => pick(d)}
-                style={{ padding: "6px 0", borderRadius: 8, fontSize: 13, cursor: "pointer",
+              <button type="button" key={d} onClick={() => !isOff(d) && pick(d)} disabled={isOff(d)}
+                style={{ padding: "6px 0", borderRadius: 8, fontSize: 13, cursor: isOff(d) ? "not-allowed" : "pointer", opacity: isOff(d) ? 0.3 : 1,
                   background: isSel(d) ? C.gold : "transparent", color: isSel(d) ? "#fff" : C.text,
                   fontWeight: isSel(d) || isToday(d) ? 700 : 400,
                   border: isToday(d) && !isSel(d) ? `1px solid ${C.gold}` : "1px solid transparent" }}>{d}</button>
@@ -1516,7 +1762,7 @@ function ThaiDatePicker({ value, onChange, placeholder = "เลือกวั�
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
             <button type="button" onClick={() => { onChange(""); setOpen(false); }} style={{ background: "transparent", color: C.textMute, fontSize: 13, cursor: "pointer" }}>ล้างค่า</button>
-            <button type="button" onClick={() => { onChange(`${now.getDate()} ${TH_MONTHS_SHORT[now.getMonth()]} ${now.getFullYear() + 543}`); setOpen(false); }} style={{ background: "transparent", color: C.goldDeep, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>วันนี้</button>
+            <button type="button" onClick={() => { if (min && bangkokTodayISO() < min) return; onChange(`${now.getDate()} ${TH_MONTHS_SHORT[now.getMonth()]} ${now.getFullYear() + 543}`); setOpen(false); }} style={{ background: "transparent", color: C.goldDeep, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>วันนี้</button>
           </div>
         </div>
       )}
@@ -1545,18 +1791,81 @@ function compressImage(file, maxW, quality = 0.82) {
     fr.readAsDataURL(file);
   });
 }
-function ImageUpload({ label, hint, value, onChange, maxW, height }) {
+/* ตัวปรับโลโก้ก่อนอัพโหลด: พรีวิวในกรอบเดียวกับการ์ด (อัตราส่วน 5:1) ปรับซูม/เลื่อนให้อยู่กลางได้ แล้วบันทึกเป็นภาพขนาดคงที่ */
+const LOGO_FW = 1000, LOGO_FH = 200;
+function LogoAdjuster({ src, onApply, onCancel }) {
+  const cvRef = useRef(null), imgRef = useRef(null), drag = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [zoom, setZoom] = useState(1), [ox, setOx] = useState(0), [oy, setOy] = useState(0);
+  useEffect(() => {
+    const im = new Image();
+    im.onload = () => { imgRef.current = im; setReady(true); };
+    im.src = src;
+  }, [src]);
+  const draw = useCallback((cv, guide) => {
+    const im = imgRef.current; if (!im || !cv) return;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, LOGO_FW, LOGO_FH);
+    const s = Math.min(LOGO_FW / im.width, LOGO_FH / im.height) * 0.9 * zoom; // เริ่มต้น: พอดีกรอบเว้นขอบ 10%
+    const w = im.width * s, h = im.height * s;
+    const cx = LOGO_FW / 2 + ox * LOGO_FW / 2, cy = LOGO_FH / 2 + oy * LOGO_FH / 2;
+    ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+    if (guide) {
+      ctx.strokeStyle = "rgba(200,60,60,.55)"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(LOGO_FW / 2, 0); ctx.lineTo(LOGO_FW / 2, LOGO_FH);
+      ctx.moveTo(0, LOGO_FH / 2); ctx.lineTo(LOGO_FW, LOGO_FH / 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }, [zoom, ox, oy]);
+  useEffect(() => { if (ready) draw(cvRef.current, true); }, [ready, draw]);
+  const apply = () => {
+    const cv = document.createElement("canvas"); cv.width = LOGO_FW; cv.height = LOGO_FH;
+    draw(cv, false);
+    onApply(cv.toDataURL("image/jpeg", 0.9));
+  };
+  const down = (e) => { drag.current = { x: e.clientX, y: e.clientY, ox, oy }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = (e) => {
+    if (!drag.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setOx(Math.max(-1, Math.min(1, drag.current.ox + (e.clientX - drag.current.x) / (r.width / 2))));
+    setOy(Math.max(-1, Math.min(1, drag.current.oy + (e.clientY - drag.current.y) / (r.height / 2))));
+  };
+  const up = () => { drag.current = null; };
+  const sl = { width: "100%", accentColor: C.gold };
+  return (
+    <div style={{ border: `1px solid ${C.goldSoft}`, borderRadius: 10, padding: 12, background: "#fff", marginTop: 10 }}>
+      <div style={{ fontSize: 12, color: C.textMute, marginBottom: 6 }}>พรีวิวกรอบโลโก้บนการ์ด (เส้นประแดงคือกึ่งกลาง — ลากภาพเพื่อเลื่อนได้)</div>
+      <canvas ref={cvRef} width={LOGO_FW} height={LOGO_FH}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        style={{ width: "100%", aspectRatio: "5 / 1", border: `1px solid ${C.border}`, borderRadius: 8, cursor: "grab", touchAction: "none", display: "block", background: "#fff" }} />
+      <div style={{ display: "grid", gap: 6, marginTop: 10, fontSize: 12, color: C.text }}>
+        <label>ขนาด ({Math.round(zoom * 100)}%)<input type="range" min="0.3" max="2.5" step="0.01" value={zoom} onChange={(e) => setZoom(+e.target.value)} style={sl} /></label>
+        <label>เลื่อนซ้าย–ขวา<input type="range" min="-1" max="1" step="0.01" value={ox} onChange={(e) => setOx(+e.target.value)} style={sl} /></label>
+        <label>เลื่อนขึ้น–ลง<input type="range" min="-1" max="1" step="0.01" value={oy} onChange={(e) => setOy(+e.target.value)} style={sl} /></label>
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+        <Button type="button" variant="outline" onClick={() => { setZoom(1); setOx(0); setOy(0); }}>จัดกึ่งกลางใหม่</Button>
+        <Button type="button" onClick={apply} disabled={!ready}>ใช้รูปนี้</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>ยกเลิก</Button>
+      </div>
+    </div>
+  );
+}
+function ImageUpload({ label, hint, value, onChange, maxW, height, adjust }) {
   const ref = useRef(null);
+  const [draft, setDraft] = useState("");
   const pick = async (e) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { onChange(await compressImage(f, maxW)); } catch (err) { alert("อ่านรูปไม่สำเร็จ"); }
+    try {
+      if (adjust) setDraft(await compressImage(f, 1600, 0.95)); // เปิดตัวปรับพรีวิวก่อนบันทึก
+      else onChange(await compressImage(f, maxW));
+    } catch (err) { alert("อ่านรูปไม่สำเร็จ"); }
     e.target.value = "";
   };
   return (
     <Field label={label} hint={hint}>
-      <div style={{ border: `1px dashed ${C.goldSoft}`, borderRadius: 10, padding: 10, background: C.goldFaint, display: "flex", gap: 12, alignItems: "center" }}>
-        <div style={{ width: height * 1.6, height, borderRadius: 8, overflow: "hidden", background: "#fff", border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          {value ? <img src={value} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <IconImage size={22} color={C.textMute} />}
+      <div style={{ border: `1px dashed ${C.goldSoft}`, borderRadius: 10, padding: 10, background: C.goldFaint, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ width: adjust ? height * 5 : height * 1.6, maxWidth: "100%", height, borderRadius: 8, overflow: "hidden", background: "#fff", border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          {value ? <img src={value} alt="" style={{ width: "100%", height: "100%", objectFit: adjust ? "contain" : "cover" }} /> : <IconImage size={22} color={C.textMute} />}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button type="button" variant="outline" onClick={() => ref.current && ref.current.click()}>{value ? "เปลี่ยนรูป" : "อัพโหลดรูป"}</Button>
@@ -1564,11 +1873,178 @@ function ImageUpload({ label, hint, value, onChange, maxW, height }) {
         </div>
         <input ref={ref} type="file" accept="image/*" onChange={pick} style={{ display: "none" }} />
       </div>
+      {adjust && draft && <LogoAdjuster src={draft} onApply={(v) => { onChange(v); setDraft(""); }} onCancel={() => setDraft("")} />}
     </Field>
   );
 }
+/* select แบบกะทัดรัด: โชว์ข้อความย่อ (display) ทับ <select> จริงที่โปร่งใส — รายการตอนเลือกยังเป็นข้อความเต็ม */
+function OverlaySelect({ value, display, placeholder, onChange, disabled, style, children }) {
+  const has = display !== undefined && display !== null && display !== "";
+  return (
+    <div style={{ ...inputBase, position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, padding: "9px 8px 9px 10px", opacity: disabled ? 0.5 : 1, ...style }}>
+      <span style={{ color: has ? C.text : C.textMute, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{has ? display : placeholder}</span>
+      <span aria-hidden="true" style={{ fontSize: 10, color: C.textMute, flexShrink: 0 }}>▾</span>
+      <select value={value} disabled={disabled} onChange={onChange}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: disabled ? "default" : "pointer", fontSize: 16 }}>{children}</select>
+    </div>
+  );
+}
+/* ---------- อายุหุ้นกู้: เลือกปี + เดือน แสดงเป็น "2 ปี 11 ด." หรือ "•" ---------- */
+function TenorPicker({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ offset: 0, w: 250 });
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+  const toggleOpen = () => {
+    if (!open && ref.current) {
+      const r = ref.current.getBoundingClientRect();
+      const w = Math.min(250, window.innerWidth - 16);
+      const left = Math.min(Math.max(r.left, 8), window.innerWidth - 8 - w);
+      setPos({ offset: left - r.left, w });
+    }
+    setOpen(!open);
+  };
+  const s = String(value || "");
+  const ym = s.match(/(\d+)\s*ปี/), mm = s.match(/(\d+)\s*(?:เดือน|ด\.?)/);
+  const years = ym ? Number(ym[1]) : 0, months = mm ? Number(mm[1]) : 0;
+  const fmt = (y, m) => [y ? `${y} ปี` : "", m ? `${m} ด.` : ""].filter(Boolean).join(" ");
+  const yMax = Math.max(50, years), mMax = Math.max(11, months);
+  const sm = { padding: "6px 8px", fontSize: 14, flex: 1, minWidth: 0 };
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      <button type="button" onClick={toggleOpen}
+        style={{ ...inputBase, textAlign: "left", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", color: value ? C.text : C.textMute }}>
+        <span>{value || "เลือกอายุหุ้นกู้"}</span>
+        <span aria-hidden="true" style={{ fontSize: 11 }}>▾</span>
+      </button>
+      {open && (
+        <div style={{ position: "absolute", zIndex: 50, top: "calc(100% + 4px)", left: pos.offset, width: pos.w, background: "#fff", border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: "0 8px 28px rgba(51,39,35,0.18)", padding: 12 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <TSelect value={years} onChange={(e) => onChange(fmt(Number(e.target.value), months))} style={sm}>
+              {Array.from({ length: yMax + 1 }, (_, i) => <option key={i} value={i}>{i} ปี</option>)}
+            </TSelect>
+            <TSelect value={months} onChange={(e) => onChange(fmt(years, Number(e.target.value)))} style={sm}>
+              {Array.from({ length: mMax + 1 }, (_, i) => <option key={i} value={i}>{i} เดือน</option>)}
+            </TSelect>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+            <button type="button" onClick={() => { onChange("•"); setOpen(false); }} style={{ background: "transparent", color: C.goldDeep, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>• ไม่ระบุ</button>
+            <button type="button" onClick={() => { onChange(""); setOpen(false); }} style={{ background: "transparent", color: C.textMute, fontSize: 13, cursor: "pointer" }}>ล้างค่า</button>
+            <button type="button" onClick={() => setOpen(false)} style={{ background: "transparent", color: C.goldDeep, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>ตกลง</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+/* ---------- อัตราดอกเบี้ยคงที่: เลือกตัวเลข ทศนิยม 2 หลัก หรือ "•" ---------- */
+function CouponPicker({ value, onChange }) {
+  const s = String(value || "").trim();
+  const dot = s === "•";
+  const m = s.match(/^(\d+)(?:\.(\d{1,2}))?$/);
+  const ip = dot ? "•" : m ? String(Number(m[1])) : "";
+  const dp = m ? (m[2] || "").padEnd(2, "0") : "";
+  const intMax = Math.max(20, m ? Number(m[1]) : 0);
+  const onInt = (v) => { if (v === "" || v === "•") onChange(v); else onChange(`${v}.${dp || "00"}`); };
+  const onDec = (v) => onChange(`${ip}.${v}`);
+  const hasNum = ip !== "" && ip !== "•";
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      <OverlaySelect value={ip} display={ip} placeholder="—" onChange={(e) => onInt(e.target.value)} style={{ flex: "1 1 0", minWidth: 52 }}>
+        <option value="">— เลือก —</option>
+        <option value="•">• ไม่ระบุ</option>
+        {Array.from({ length: intMax + 1 }, (_, i) => <option key={i} value={String(i)}>{i}</option>)}
+      </OverlaySelect>
+      <span style={{ color: C.textMute, fontWeight: 700 }}>.</span>
+      <OverlaySelect value={hasNum ? dp : ""} display={hasNum ? dp : ""} placeholder="--" disabled={!hasNum} onChange={(e) => onDec(e.target.value)} style={{ flex: "0 0 52px" }}>
+        {!hasNum && <option value="">--</option>}
+        {Array.from({ length: 100 }, (_, i) => { const t = String(i).padStart(2, "0"); return <option key={t} value={t}>{t}</option>; })}
+      </OverlaySelect>
+      <span style={{ color: C.textMute, fontSize: 14 }}>%</span>
+    </div>
+  );
+}
+/* ---------- คุณสมบัติ: เลือกจากตัวเลือก + เพิ่มข้อความอื่น ๆ ได้ ---------- */
+const CHIP_PRESETS = ["ไม่ด้อยสิทธิ", "ไม่มีประกัน", "มีผู้แทนผู้ถือหุ้นกู้", "Call Option"];
+function ChipsPicker({ value, onChange }) {
+  const [draft, setDraft] = useState("");
+  const list = String(value || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const commit = (arr) => onChange(arr.join(", "));
+  const toggle = (c) => commit(list.includes(c) ? list.filter((x) => x !== c) : [...list, c]);
+  const add = () => {
+    const t = draft.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+    if (!t) return;
+    if (!list.includes(t)) commit([...list, t]);
+    setDraft("");
+  };
+  const custom = list.filter((x) => !CHIP_PRESETS.includes(x));
+  const pill = (on) => ({ padding: "6px 12px", borderRadius: 999, fontSize: 13, cursor: "pointer", fontWeight: on ? 600 : 400,
+    background: on ? C.gold : "#fff", color: on ? "#fff" : C.text, border: `1px solid ${on ? C.gold : C.border}` });
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {CHIP_PRESETS.map((c) => <button type="button" key={c} onClick={() => toggle(c)} style={pill(list.includes(c))}>{list.includes(c) ? "✓ " : ""}{c}</button>)}
+        {custom.map((c) => <button type="button" key={c} onClick={() => toggle(c)} style={pill(true)} title="กดเพื่อลบ">{c} ✕</button>)}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <TInput value={draft} placeholder="คุณสมบัติอื่นๆ" onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} style={{ flex: 1, minWidth: 0 }} />
+        <Button type="button" variant="outline" onClick={add} style={{ whiteSpace: "nowrap" }}><IconPlus size={14} /> เพิ่ม</Button>
+      </div>
+    </div>
+  );
+}
+/* ---------- เปิด/ปิดจองซื้อ: เลือกเป็นวันที่ หรือเลือกเฉพาะเดือน-ปี (ไม่ระบุวัน) ---------- */
+function DateOrMonthField({ value, onChange, min }) {
+  const [monthMode, setMonthMode] = useState(isMonthVal(value));
+  const [mo, setMo] = useState(isMonthVal(value) ? String(Number(value.slice(5, 7)) - 1) : "");
+  const [yr, setYr] = useState(isMonthVal(value) ? value.slice(0, 4) : "");
+  const emit = (m, y) => onChange(m !== "" && y !== "" ? `${y}-${String(Number(m) + 1).padStart(2, "0")}` : "");
+  const toggle = (on) => {
+    setMonthMode(on);
+    if (on) { const m = isMonthVal(value) ? value : String(value || "").slice(0, 7);
+      if (isMonthVal(m)) { setMo(String(Number(m.slice(5, 7)) - 1)); setYr(m.slice(0, 4)); onChange(m); } else { setMo(""); setYr(""); onChange(""); } }
+    else onChange("");
+  };
+  const nowY = new Date().getFullYear();
+  const years = [];
+  for (let y = nowY - 1; y <= nowY + 10; y++) years.push(y);
+  if (yr !== "" && !years.includes(Number(yr))) years.push(Number(yr));
+  years.sort((a, b) => a - b);
+  const minYM = min ? String(min).slice(0, 7) : "";
+  const pad2 = (n) => String(n).padStart(2, "0");
+  return (
+    <div>
+      {monthMode ? (
+        <div style={{ display: "flex", gap: 6 }}>
+          <OverlaySelect value={mo} display={mo !== "" ? THAI_MONTHS[Number(mo)] : ""} placeholder="เดือน"
+            onChange={(e) => { setMo(e.target.value); emit(e.target.value, yr); }} style={{ flex: "1 1 0", minWidth: 0 }}>
+            <option value="">เดือน</option>
+            {THAI_MONTHS.map((mn, i) => <option key={i} value={String(i)} disabled={!!minYM && yr !== "" && `${yr}-${pad2(i + 1)}` < minYM}>{mn}</option>)}
+          </OverlaySelect>
+          <OverlaySelect value={yr} display={yr !== "" ? String(Number(yr) + 543) : ""} placeholder="ปี"
+            onChange={(e) => { setYr(e.target.value); emit(mo, e.target.value); }} style={{ flex: "0 0 66px" }}>
+            <option value="">ปี</option>
+            {years.map((y) => <option key={y} value={String(y)} disabled={!!minYM && `${y}-12` < minYM}>{y + 543}</option>)}
+          </OverlaySelect>
+        </div>
+      ) : <ThaiDateOnlyField value={value} onChange={onChange} min={min} />}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 12, color: C.textMute, cursor: "pointer" }}>
+        <input type="checkbox" checked={monthMode} onChange={(e) => toggle(e.target.checked)} style={{ accentColor: C.gold }} />
+        ไม่ระบุวัน (เลือกเฉพาะเดือน/ปี)
+      </label>
+    </div>
+  );
+}
 function primaryState(p) {
-  const now = Date.now(), o = new Date(p.openAt).getTime(), c = new Date(p.closeAt).getTime();
+  const now = Date.now();
+  const o = p.openAt ? new Date(openStartISO(p.openAt) + "T00:00:00+07:00").getTime() : NaN;
+  const c = p.closeAt ? new Date(closeEndISO(p.closeAt) + "T23:59:59+07:00").getTime() : NaN;
   if (c && now > c) return { t: "ปิดจองแล้ว (ซ่อนจากหน้าเว็บ)", color: C.danger };
   if (o && now >= o) return { t: "เปิดจองซื้ออยู่", color: C.ok };
   return { t: "รอเปิดจอง", color: C.goldDeep };
@@ -1577,6 +2053,15 @@ function PrimaryForm({ initial, onSave, onCancel, saving }) {
   const [p, setP] = useState(initial);
   const set = (k, v) => setP((x) => ({ ...x, [k]: v }));
   const T = (k, props = {}) => <TInput value={p[k]} onChange={(e) => set(k, e.target.value)} {...props} />;
+  const issuerRows = useIssuers();
+  const autoKey = useRef(false); // true = issuer_key ถูกเติมอัตโนมัติจาก symbol (ถ้าเลือกเองจะไม่ถูกเขียนทับ)
+  useEffect(() => {
+    if (!issuerRows) return;
+    if (p.issuerKey && !autoKey.current) return;
+    const m = lgBySymbol(issuerRows, p.symbol);
+    const nk = m ? m.issuer_key : "";
+    if (nk !== (p.issuerKey || "")) { autoKey.current = !!nk; set("issuerKey", nk); }
+  }, [issuerRows, p.symbol]);
   /* dropdown: ถ้าข้อมูลเก่ามีค่าที่ไม่อยู่ในตัวเลือก ให้คงค่านั้นไว้ไม่ให้หาย */
   const Sel = (k, options, placeholder = "— เลือก —") => (
     <TSelect value={p[k] || ""} onChange={(e) => set(k, e.target.value)}>
@@ -1588,22 +2073,33 @@ function PrimaryForm({ initial, onSave, onCancel, saving }) {
   const nowBE = new Date().getFullYear() + 543;
   const yearOptions = [];
   for (let y = nowBE; y <= nowBE + 50; y++) yearOptions.push(String(y));
-  const canSave = p.issuer.trim() && p.openAt && p.closeAt && p.banner;
+  const rangeBad = !!(p.openAt && p.closeAt && closeEndISO(p.closeAt) < openStartISO(p.openAt));
+  const canSave = p.issuer.trim() && p.openAt && p.closeAt && !rangeBad;
   const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" };
   return (
     <div style={{ padding: 24, maxWidth: 720, margin: "0 auto" }}>
+      <div style={{ marginBottom: 8 }}>
+        <Button type="button" variant="ghost" onClick={onCancel} style={{ paddingLeft: 0 }}><IconArrowLeft size={16} /> ย้อนกลับ</Button>
+      </div>
       <SectionTitle>ข้อมูลหุ้นกู้ / ผู้ออก</SectionTitle>
       <Field label="ชื่อตราสาร" required>{T("issuer")}</Field>
+      <div style={two}>
+        <Field label="Symbol บริษัทผู้ออก">
+          <TInput value={p.symbol || ""} style={{ textTransform: "uppercase" }} onChange={(e) => set("symbol", e.target.value.toUpperCase())} />
+        </Field>
+      </div>
       <div style={two}>
         <Field label="ป้ายสถานะบนการ์ด" hint="อัตโนมัติ: “คาดว่าจะเสนอขาย” จนถึง 23:59 ก่อนวันขายจริง (วันเปิดจองซื้อ) แล้วเปลี่ยนเป็น “เสนอขาย” ในวันขายจริง">
           <TInput value={primaryStatusLabel(p)} disabled style={{ background: C.bgSoft, color: C.textMute }} />
         </Field>
-        <Field label="อายุหุ้นกู้">{T("tenor")}</Field>
+        <Field label="อายุหุ้นกู้"><TenorPicker value={p.tenor} onChange={(v) => set("tenor", v)} /></Field>
         <Field label="ปีครบกำหนด (พ.ศ.)">{Sel("maturityYear", yearOptions, "— เลือกปี —")}</Field>
-        <Field label="อัตราดอกเบี้ยคงที่ (%)">{T("coupon")}</Field>
+        <Field label="อัตราดอกเบี้ยคงที่ (%)"><CouponPicker value={p.coupon} onChange={(v) => set("coupon", v)} /></Field>
       </div>
-      <Field label="การจ่ายดอกเบี้ย">{Sel("couponNote", COUPON_PAY_OPTIONS)}</Field>
-      <Field label="คุณสมบัติ (คั่นด้วย ,)" hint="เช่น Call Option, ไม่ด้อยสิทธิ, ไม่มีประกัน">{T("chips")}</Field>
+      <div style={{ width: "50%", minWidth: 220, maxWidth: "100%" }}>
+        <Field label="การจ่ายดอกเบี้ย">{Sel("couponNote", COUPON_PAY_OPTIONS)}</Field>
+      </div>
+      <Field label="คุณสมบัติ" hint="เลือกได้หลายข้อ หรือพิมพ์ข้อความอื่น ๆ แล้วกด “เพิ่ม”"><ChipsPicker value={p.chips} onChange={(v) => set("chips", v)} /></Field>
 
       <SectionTitle>อันดับเครดิต & ผู้ลงทุน</SectionTitle>
       <div style={two}>
@@ -1622,12 +2118,18 @@ function PrimaryForm({ initial, onSave, onCancel, saving }) {
 
       <SectionTitle>การจองซื้อ</SectionTitle>
       <div style={two}>
-        <Field label="เปิดจองซื้อ" required hint="เริ่มตั้งแต่ 00:00 น. ของวันที่เลือก (เวลาไทย) · เป็น “วันขายจริง” ที่ใช้เปลี่ยนป้ายสถานะ"><ThaiDateOnlyField value={p.openAt} onChange={(v) => set("openAt", v)} /></Field>
-        <Field label="ปิดจองซื้อ" required hint="สิ้นสุด 23:59 น. ของวันที่เลือก (เวลาไทย) · หลังจากนั้นการ์ดจะหายจากหน้าเว็บอัตโนมัติ"><ThaiDateOnlyField value={p.closeAt} onChange={(v) => set("closeAt", v)} /></Field>
+        <Field label="เปิดจองซื้อ" required hint="เริ่มตั้งแต่ 00:00 น. ของวันที่เลือก (เวลาไทย) · เป็น “วันขายจริง” ที่ใช้เปลี่ยนป้ายสถานะ · ถ้าไม่ระบุวัน จะนับเป็นวันที่ 1 ของเดือน"><DateOrMonthField value={p.openAt} onChange={(v) => set("openAt", v)} /></Field>
+        <Field label="ปิดจองซื้อ" required hint="สิ้นสุด 23:59 น. ของวันที่เลือก (เวลาไทย) · หลังจากนั้นการ์ดจะหายจากหน้าเว็บอัตโนมัติ · ถ้าไม่ระบุวัน จะนับเป็นวันสุดท้ายของเดือน"><DateOrMonthField value={p.closeAt} onChange={(v) => set("closeAt", v)} min={p.openAt ? openStartISO(p.openAt) : undefined} />
+          {rangeBad && <div style={{ marginTop: 6, fontSize: 12, color: C.danger }}>วันปิดจองซื้อต้องไม่อยู่ก่อนวันเปิดจองซื้อ</div>}
+        </Field>
       </div>
 
-      <SectionTitle>รูปภาพ</SectionTitle>
-      <ImageUpload label="แบนเนอร์การ์ด / โลโก้บริษัท *" hint="แนะนำภาพแนวนอน กว้าง ≥ 800px" value={p.banner} onChange={(v) => set("banner", v)} maxW={900} height={64} />
+      <SectionTitle>ลิ้งก์อ่านเพิ่มเติม</SectionTitle>
+      <Field label="วางลิ้ง SEC Filling">{T("readMoreUrl", { placeholder: "https://example.com/..." })}</Field>
+
+      <IssuerLogoField name={p.issuer} code="" symbol={p.symbol} issuerKey={p.issuerKey} onIssuerKey={(v) => set("issuerKey", v)} />
+
+      
 
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, paddingBottom: 24 }}>
         <Button variant="ghost" onClick={onCancel}>ยกเลิก</Button>
@@ -1638,6 +2140,18 @@ function PrimaryForm({ initial, onSave, onCancel, saving }) {
     </div>
   );
 }
+function IssuerThumb({ rows, name, issuerKey, symbol }) {
+  const r = lgFindIssuer(rows || [], name, "", issuerKey, symbol);
+  const d = r ? lgDomain(r.domain) : "", own = r && r.own_logo_url;
+  const urls = [];
+  if (r && r.logo_source === "own" && own) urls.push(own);
+  else { if (d) urls.push(lgBfUrl(d, 96)); if (own) urls.push(own); }
+  const [i, setI] = useState(0);
+  const key = urls.join("|");
+  useEffect(() => { setI(0); }, [key]);
+  const box = { width: 120, height: 60, flexShrink: 0, borderRadius: 8, background: C.bgSoft, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" };
+  return <div style={box}>{urls[i] ? <img src={urls[i]} alt="" referrerPolicy="origin" onError={() => setI((x) => x + 1)} style={{ maxWidth: "90%", maxHeight: "90%", objectFit: "contain" }} /> : <IconImage size={22} color={C.textMute} />}</div>;
+}
 function PrimaryManager({ onFormChange }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1645,6 +2159,9 @@ function PrimaryManager({ onFormChange }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [del, setDel] = useState(null);
+  const [issuers, setIssuers] = useState([]);
+  // โหลดรายชื่อผู้ออก (สำหรับโลโก้ในรายการ) — โหลดใหม่ทุกครั้งที่ปิดฟอร์มแก้ไข
+  useEffect(() => { if (!sb || editing) return; sb.from("issuers").select("*").then((r) => { if (!r.error) setIssuers(r.data || []); }); }, [editing]);
   const load = useCallback(async () => {
     const { data, error } = await sb.from(PRIMARY_TABLE).select("*").order("updated_at", { ascending: false });
     if (error) { setErr(error.message); } else { setErr(""); setRows((data || []).map(primaryFromRow)); }
@@ -1659,9 +2176,11 @@ function PrimaryManager({ onFormChange }) {
   const save = async (p) => {
     setSaving(true);
     // เปิดจอง = เริ่มต้นวัน (00:00:00) · ปิดจอง = สิ้นสุดวัน (23:59:59) ตามเวลาไทย
-    const openAt = String(p.openAt).slice(0, 10) + "T00:00:00+07:00";
-    const closeAt = String(p.closeAt).slice(0, 10) + "T23:59:59+07:00";
-    const { error } = await sb.from(PRIMARY_TABLE).upsert(primaryToRow({ ...p, openAt, closeAt }), { onConflict: "id" });
+    // ถ้าเลือกเฉพาะเดือน: เปิด = วันที่ 1 ของเดือน · ปิด = วันสุดท้ายของเดือน
+    const openAt = openStartISO(p.openAt) + "T00:00:00+07:00";
+    const closeAt = closeEndISO(p.closeAt) + "T23:59:59+07:00";
+    const openMonthOnly = isMonthVal(p.openAt), closeMonthOnly = isMonthVal(p.closeAt);
+    const { error } = await sb.from(PRIMARY_TABLE).upsert(primaryToRow({ ...p, openAt, closeAt, openMonthOnly, closeMonthOnly }), { onConflict: "id" });
     setSaving(false);
     if (error) { setErr(error.message); alert("บันทึกไม่สำเร็จ: " + error.message); return; }
     setEditing(null); load();
@@ -1684,10 +2203,10 @@ function PrimaryManager({ onFormChange }) {
         : rows.length === 0 ? <div style={{ textAlign: "center", padding: 48, color: C.textMute }}>ยังไม่มีหุ้นกู้ตลาดแรก</div>
         : rows.map((p) => { const st = primaryState(p); return (
           <div key={p.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: 12, marginBottom: 10, border: `1px solid ${C.border}`, borderRadius: 12 }}>
-            <img src={p.banner} alt="" style={{ width: 120, height: 60, objectFit: "contain", flexShrink: 0, borderRadius: 8, background: C.bgSoft }} />
+            <IssuerThumb rows={issuers} name={p.issuer} issuerKey={p.issuerKey} symbol={p.symbol} />
             <div style={{ flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere" }}>
               <div style={{ fontWeight: 600, color: C.text, fontSize: 14 }}>{p.issuer}</div>
-              <div style={{ fontSize: 12, color: C.textMute }}>{[p.coupon ? `${p.coupon}%` : "", p.tenor].filter(Boolean).join(" · ")}</div>
+              <div style={{ fontSize: 12, color: C.textMute }}>{[p.coupon ? (p.coupon === "•" ? "•" : `${p.coupon}%`) : "", p.tenor].filter(Boolean).join(" · ")}</div>
               <div style={{ fontSize: 12, marginTop: 2, color: st.color, fontWeight: 600 }}>{st.t}</div>
             </div>
             <div style={{ display: "flex", gap: 8, flexShrink: 0, marginLeft: "auto" }}>
