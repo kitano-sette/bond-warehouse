@@ -1422,6 +1422,25 @@ function FormView({ initial, onSave, onCancel }) {
   const [bond, setBond] = useState(initial);
   const set = (k, v) => setBond((b) => ({ ...b, [k]: v }));
 
+  const [secMsg, setSecMsg] = useState("");
+  const fillFromSEC = async () => {
+    const code = bond.code.trim();
+    if (!sb || code.length < 4) return;
+    setSecMsg("กำลังดึงข้อมูลจาก ก.ล.ต. ...");
+    const { data: res, error } = await sb.functions.invoke("sec-bond", { body: { code } });
+    if (error) return setSecMsg("ดึงข้อมูลไม่สำเร็จ กรอกเองได้");
+    if (!res.found) return setSecMsg("ไม่พบรหัสนี้");
+    setBond((b) => {
+      if (b.code.trim() !== code) return b;
+      const next = { ...b };
+      Object.entries(res.data).forEach(([k, v]) => {
+        if (!next[k] && !(k === "maturityDate" && next.perpetual)) next[k] = v;
+      });
+      return next;
+    });
+    setSecMsg(Object.keys(res.data).length ? "ดึงข้อมูลแล้ว โปรดตรวจสอบ" : "พบข้อมูล แต่ยังไม่ได้จับคู่ field");
+  };
+
   const togglePerpetual = (checked) => {
     setBond((b) => ({ ...b, perpetual: checked, maturityDate: checked ? "" : b.maturityDate }));
   };
@@ -1443,8 +1462,9 @@ function FormView({ initial, onSave, onCancel }) {
     <div style={{ padding: 24, maxWidth: 720, margin: "0 auto" }}>
       <SectionTitle>ข้อมูลตราสาร</SectionTitle>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }} className="grid-form">
-        <Field label="รหัสหุ้นกู้ (Code)" required>
+        <Field label="รหัสหุ้นกู้ (Code)" required hint={secMsg}>
           <TInput
+            onBlur={fillFromSEC}
             value={bond.code}
             onChange={(e) => {
               const code = e.target.value.toUpperCase();
